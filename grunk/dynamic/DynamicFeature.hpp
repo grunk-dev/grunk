@@ -7,6 +7,7 @@
 #include "grunk/core/Feature.hpp"
 #include <object.hpp>
 #include "grunk/dynamic/sol_helpers.hpp"
+#include "grunk/dynamic/lua_stack.hpp"
 
 #include <optional>
 #include <type_traits>
@@ -106,6 +107,7 @@ public:
             sol::protected_function func = usertype[method];
             return sol::make_object(self.lua, sol::as_function(
                 [self, func](sol::variadic_args va){
+                    details::reserve_lua_stack_for(func.lua_state(), va, 1);   // self + every argument pushed again (#311)
                     return func(self, va);
                 }
             ));

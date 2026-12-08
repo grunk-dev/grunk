@@ -4,6 +4,8 @@
 
 #include "ModuleAction.hpp"
 
+#include "grunk/dynamic/lua_stack.hpp"
+
 #include <sol/sol.hpp>
 
 namespace grunk {
@@ -55,6 +57,7 @@ namespace grunk {
             inputs_vec.push_back(argument(static_cast<int>(i)).value());
         }
 
+        grunk::details::reserve_lua_stack(fn.lua_state(), inputs_vec.size());   // sol::as_args pushes them all at once (#311)
         sol::protected_function_result call_res = fn(sol::as_args(inputs_vec));
         if (!call_res.valid()) {
             sol::error err = call_res;

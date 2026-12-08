@@ -5,6 +5,7 @@
 #pragma once
 
 #include "grunk/core/function_traits.hpp"
+#include "grunk/dynamic/lua_stack.hpp"
 
 #include <optional>
 #include <type_traits>
@@ -265,6 +266,7 @@ public:
      * protected dispatch, so throwing here converts back into a proper Lua-level error instead.
      */
     sol::protected_function_result operator()(sol::variadic_args va) const {
+        details::reserve_lua_stack_for(func.lua_state(), va);   // func(va) pushes every argument again (#311)
         sol::protected_function_result result = func(va);
         if (!result.valid()) {
             sol::error err = result;
