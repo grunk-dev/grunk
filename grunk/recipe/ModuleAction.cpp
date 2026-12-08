@@ -57,8 +57,7 @@ namespace grunk {
             inputs_vec.push_back(argument(static_cast<int>(i)).value());
         }
 
-        grunk::details::reserve_lua_stack(fn.lua_state(), inputs_vec.size());   // sol::as_args pushes them all at once (#311)
-        sol::protected_function_result call_res = fn(sol::as_args(inputs_vec));
+        sol::protected_function_result call_res = grunk::details::forwarding_call(fn, sol::as_args(inputs_vec));
         if (!call_res.valid()) {
             sol::error err = call_res;
             throw std::runtime_error(
