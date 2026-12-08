@@ -42,6 +42,7 @@ if (GRUNK_WITH_DYNAMIC)
       dynamic_state.cpp
       dynamic_std_vector.cpp
       dynamic_module.cpp
+      dynamic_many_arguments.cpp
       dynamic_plugin.cpp
       plugin_begin.cpp
       plugin_lua_script.cpp

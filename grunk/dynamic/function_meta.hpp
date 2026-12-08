@@ -5,6 +5,7 @@
 #pragma once
 
 #include "grunk/core/function_traits.hpp"
+#include "grunk/dynamic/lua_stack.hpp"
 
 #include <optional>
 #include <type_traits>
@@ -248,7 +249,7 @@ public:
      */
     template <typename... Args>
     sol::protected_function_result call(Args&&... args) const {
-        return func(std::forward<Args>(args)...);
+        return details::forwarding_call(func, std::forward<Args>(args)...);
     }
 
     /**
@@ -265,7 +266,7 @@ public:
      * protected dispatch, so throwing here converts back into a proper Lua-level error instead.
      */
     sol::protected_function_result operator()(sol::variadic_args va) const {
-        sol::protected_function_result result = func(va);
+        sol::protected_function_result result = details::forwarding_call(func, va);
         if (!result.valid()) {
             sol::error err = result;
             throw err;

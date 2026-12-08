@@ -7,6 +7,7 @@
 #include "grunk/core/Feature.hpp"
 #include <object.hpp>
 #include "grunk/dynamic/sol_helpers.hpp"
+#include "grunk/dynamic/lua_stack.hpp"
 
 #include <optional>
 #include <type_traits>
@@ -106,7 +107,7 @@ public:
             sol::protected_function func = usertype[method];
             return sol::make_object(self.lua, sol::as_function(
                 [self, func](sol::variadic_args va){
-                    return func(self, va);
+                    return details::forwarding_call(func, self, va);
                 }
             ));
         });
@@ -177,17 +178,17 @@ public:
         if (name.find('.') != std::string::npos || name.find(':') != std::string::npos) {
             sol::protected_function func = details::lookup_nested(l["grunk"]["parametric_env"], name);
             if constexpr (args_is_vector) {
-                return unwrap(func(*this, sol::as_args(args)...));
+                return unwrap(details::forwarding_call(func, *this, sol::as_args(args)...));
             } else {
-                return unwrap(func(*this, std::forward<Args>(args)...));
+                return unwrap(details::forwarding_call(func, *this, std::forward<Args>(args)...));
             }
         }
 
         sol::protected_function func = l["grunk"]["__member_call"];
         if constexpr (args_is_vector) {
-            return unwrap(func(*this, name, sol::as_args(args)...));
+            return unwrap(details::forwarding_call(func, *this, name, sol::as_args(args)...));
         } else {
-            return unwrap(func(*this, name, std::forward<Args>(args)...));
+            return unwrap(details::forwarding_call(func, *this, name, std::forward<Args>(args)...));
         }
     }
 

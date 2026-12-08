@@ -1310,7 +1310,7 @@ private:
             sol::protected_function ctor = source["new"];
             auto hint = ctor_return_type_hint(source);
             decorated["new_feature"] = [ctor, hint](sol::variadic_args args) -> DynamicFeature {
-                sol::protected_function_result ret = ctor(args);
+                sol::protected_function_result ret = details::forwarding_call(ctor, args);
                 if (!ret.valid()) {
                     sol::error err = ret;
                     throw std::runtime_error(std::string("Construction error: ") + err.what());
