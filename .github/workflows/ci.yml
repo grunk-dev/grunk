@@ -44,11 +44,19 @@ jobs:
   reuse:
     uses: ./.github/workflows/reuse.yml
 
+  # Publishes the documentation website for v* tags once every test passed.
+  docs:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-test, reuse]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build-docs-gh-pages.yml
+
   # Drafts a GitHub release for semantic-version tags (vX.Y.Z, vX.Y.Z-rc.1, ...) once every other
   # job in this workflow passed. Publishing the draft by hand triggers the Zenodo DOI.
   draft-release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build-test, reuse]
+    needs: [build-test, reuse, docs]
     runs-on: ubuntu-latest
     permissions:
       contents: write
