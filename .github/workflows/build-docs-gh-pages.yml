@@ -5,9 +5,8 @@
 name: Build and publish docs
 
 on:
-  push:
-    tags:
-      - 'v*'
+  # Called by ci.yml on v* tags once all tests passed; can also be run by hand.
+  workflow_call:
   workflow_dispatch: {}
 
 permissions:
@@ -17,7 +16,6 @@ jobs:
   build-and-deploy:
     name: Build documentation and publish
     runs-on: ubuntu-latest
-    # Run on tag push (v*) or manual dispatch
 
     steps:
       - name: Checkout repository
