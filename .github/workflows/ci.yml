@@ -40,3 +40,77 @@ jobs:
     with:
       os: ${{ matrix.os }}
       config: ${{ matrix.config }}
+
+  reuse:
+    uses: ./.github/workflows/reuse.yml
+
+  # Drafts a GitHub release for semantic-version tags (vX.Y.Z, vX.Y.Z-rc.1, ...) once every other
+  # job in this workflow passed. Publishing the draft by hand triggers the Zenodo DOI.
+  draft-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-test, reuse]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check tag is a semantic version
+        id: semver
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          re='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ "$TAG" =~ $re ]]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+            echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+            echo "core=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.${BASH_REMATCH[3]}" >> "$GITHUB_OUTPUT"
+            [[ -n "${BASH_REMATCH[4]}" ]] && echo "prerelease=true" >> "$GITHUB_OUTPUT" || echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Tag $TAG is not a semantic version, no release drafted."
+          fi
+
+      - name: Check version numbers match the tag
+        if: steps.semver.outputs.ok == 'true'
+        env:
+          VERSION: ${{ steps.semver.outputs.version }}
+          CORE: ${{ steps.semver.outputs.core }}
+          PRERELEASE: ${{ steps.semver.outputs.prerelease }}
+        run: |
+          fail=0
+          check() { if [ "$2" != "$3" ]; then echo "::error file=$1::version is '$2', expected '$3'"; fail=1; fi; }
+          check CMakeLists.txt "$(sed -nE 's/^project\(grunk VERSION ([^ )]+).*/\1/p' CMakeLists.txt)" "$CORE"
+          check CITATION.cff "$(sed -nE 's/^version:[[:space:]]*"?([^"]+)"?[[:space:]]*$/\1/p' CITATION.cff)" "$VERSION"
+          # PEP 440 spells pre-releases differently (0.6.0rc1), so only compare final releases.
+          if [ "$PRERELEASE" = false ]; then
+            check pyproject.toml "$(sed -nE 's/^version = "([^"]+)"/\1/p' pyproject.toml | head -1)" "$VERSION"
+          fi
+          exit $fail
+
+      - name: Extract release notes from Changelog.md
+        if: steps.semver.outputs.ok == 'true'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          awk -v h="# $TAG" '$0 == h {on=1; next} on && /^# v/ {exit} on' Changelog.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error file=Changelog.md::No '# $TAG' section found"
+            exit 1
+          fi
+          cat notes.md
+
+      - name: Draft GitHub release
+        if: steps.semver.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          PRERELEASE: ${{ steps.semver.outputs.prerelease }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::notice::Release $TAG already exists, leaving it untouched."
+            exit 0
+          fi
+          flags=(--draft --verify-tag --title "grunk $TAG" --notes-file notes.md)
+          [ "$PRERELEASE" = true ] && flags+=(--prerelease)
+          gh release create "$TAG" "${flags[@]}"
