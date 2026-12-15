@@ -11,5 +11,6 @@ authors:
     orcid: "https://orcid.org/0000-0002-2709-214X"
 title: "grunk: a parametric modeling backend for Python, C++ and Lua"
 version: 0.5.0
+doi: 10.5281/zenodo.25236097
 date-released: 2026-12-15
 url: "https://github.com/grunk-dev/grunk"
