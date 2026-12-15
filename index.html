@@ -198,6 +198,7 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="usage.html">Usage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="writing_plugins.html">Writing Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="design.html">Design Principles</a></li>
 <li class="toctree-l1"><a class="reference internal" href="code.html">C++ API</a></li>
 <li class="toctree-l1"><a class="reference internal" href="genindex.html">Index</a></li>
@@ -254,7 +255,7 @@ SPDX-License-Identifier: MPL-2.0
 <li><p>header-only C++17 library with Python bindings</p></li>
 <li><p>Dynamic typing and scripting interface based on Lua</p></li>
 <li><p>Reproducible exchange file format based on mixed YAML and Lua</p></li>
-<li><p>Plugin-interface to add custom types and functions as building blocks at runtime <em>(WIP)</em></p></li>
+<li><p>Plugin-interface to add custom types and functions as building blocks at runtime</p></li>
 <li><p>Package manager for grunk plugins <em>(WIP)</em></p></li>
 </ul>
 <p>Models built with grunk are highly modular and extendable. Users can share plugins and enrich their models without the need to re-compile anything.</p>
@@ -281,9 +282,9 @@ SPDX-License-Identifier: MPL-2.0
 <td><p>YAML-based recipes: A human-readable structured exchange format for parametric models</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">grunk::dynamic</span></code>, <a class="reference external" href="https://github.com/jbeder/yaml-cpp">yaml-cpp</a></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">grunk::plugins</span></code></p></td>
-<td><p>Plugin support for sharing re-usable functions and data types. Plugins can be written in C++ for maximum performance or in Lua for ease-of-use</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">grunk::recipe</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">grunk::plugin</span></code></p></td>
+<td><p>Plugin support for sharing re-usable functions and data types. Plugins can be written in C++ for maximum performance, as a compiled Lua module (e.g. via SWIG), or in plain Lua for ease-of-use</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">grunk::dynamic</span></code>, and <code class="docutils literal notranslate"><span class="pre">grunk::recipe</span></code> (transitively, whenever <code class="docutils literal notranslate"><span class="pre">GRUNK_WITH_RECIPE=ON</span></code>, the default)</p></td>
 </tr>
 </tbody>
 </table>
@@ -418,12 +419,63 @@ SPDX-License-Identifier: MPL-2.0
 </section>
 <section id="grunk-plugin">
 <h2>grunk::plugin<a class="headerlink" href="#grunk-plugin" title="Link to this heading">¶</a></h2>
-<p>Any type and any function can be registered in the dynamic type system of grunk in a runtime plugin. Using plugins provides the possibility to create, share and reuse parametric models <em>(WIP)</em></p>
+<p>Any type and any function can be registered in the dynamic type system of grunk in a runtime plugin. Using plugins provides the possibility to create, share and reuse parametric models. A plugin reports a name and version and registers everything it provides under a namespace table keyed by its own name - grunk’s dynamic scripting engine treats that namespace exactly like any other, so a recipe never needs to know or care which kind of plugin filled it in.</p>
+<p>A plugin written in C++ gets a namespace to register into via <code class="docutils literal notranslate"><span class="pre">grunk::state::begin_plugin</span></code>, and exports two fixed entry points so <code class="docutils literal notranslate"><span class="pre">grunk::plugin::load_native</span></code> can load it from a shared library at runtime without knowing its name up front:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="c1">// my_plugin.cpp - built as its own shared library, e.g. my_plugin.so</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;grunk/grunk.hpp&gt;</span>
+
+<span class="n">GRUNK_PLUGIN_INFO</span><span class="p">(</span><span class="s">&quot;my_plugin&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;1.0.0&quot;</span><span class="p">)</span>
+
+<span class="k">namespace</span><span class="w"> </span><span class="p">{</span>
+<span class="kt">void</span><span class="w"> </span><span class="nf">register_my_plugin</span><span class="p">(</span><span class="n">grunk</span><span class="o">::</span><span class="n">state</span><span class="o">&amp;</span><span class="w"> </span><span class="n">state</span><span class="p">,</span><span class="w"> </span><span class="n">grunk</span><span class="o">::</span><span class="n">PluginInfo</span><span class="w"> </span><span class="k">const</span><span class="o">&amp;</span><span class="w"> </span><span class="n">info</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="c1">// begin_plugin returns a plugin_namespace proxy that already knows its own</span>
+<span class="w">    </span><span class="c1">// namespace table and qualifier, so ns.register_function&#39;s &quot;add&quot; serializes as</span>
+<span class="w">    </span><span class="c1">// &quot;my_plugin.add&quot; without repeating either one.</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">ns</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state</span><span class="p">.</span><span class="n">begin_plugin</span><span class="p">(</span><span class="n">info</span><span class="p">);</span>
+<span class="w">    </span><span class="n">ns</span><span class="p">.</span><span class="n">register_function</span><span class="p">(</span><span class="s">&quot;add&quot;</span><span class="p">,</span><span class="w"> </span><span class="p">[](</span><span class="kt">int</span><span class="w"> </span><span class="n">l</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="p">){</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">l</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">r</span><span class="p">;</span><span class="w"> </span><span class="p">});</span>
+<span class="p">}</span>
+<span class="p">}</span>
+<span class="n">GRUNK_PLUGIN_REGISTER</span><span class="p">(</span><span class="n">register_my_plugin</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Loading a plugin under a name that’s already loaded on the same <code class="docutils literal notranslate"><span class="pre">grunk::state</span></code> throws rather than
+silently discarding the first plugin’s namespace table - call <code class="docutils literal notranslate"><span class="pre">state.clear_module(name)</span></code> first if a
+reload is genuinely intended.</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;grunk/grunk.hpp&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;grunk/plugin.hpp&gt;</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">grunk</span><span class="o">::</span><span class="n">state</span><span class="w"> </span><span class="n">grunk</span><span class="p">;</span>
+<span class="w">    </span><span class="n">grunk</span><span class="o">::</span><span class="n">plugin</span><span class="o">::</span><span class="n">load_native</span><span class="p">(</span><span class="n">grunk</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;my_plugin.so&quot;</span><span class="p">);</span>
+
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">env</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">grunk</span><span class="p">.</span><span class="n">create_env</span><span class="p">();</span>
+<span class="w">    </span><span class="n">env</span><span class="p">.</span><span class="n">eval</span><span class="p">(</span><span class="s">&quot;c = my_plugin.add(1, 2)&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="n">assert</span><span class="p">(</span><span class="n">env</span><span class="p">.</span><span class="n">get</span><span class="p">(</span><span class="s">&quot;c&quot;</span><span class="p">).</span><span class="n">as</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>A plugin can just as well be a compiled Lua module (e.g. SWIG-generated) via <code class="docutils literal notranslate"><span class="pre">grunk::state::load_compiled_plugin</span></code>, or plain Lua source via <code class="docutils literal notranslate"><span class="pre">grunk::state::load_lua_plugin_script</span></code>/<code class="docutils literal notranslate"><span class="pre">load_lua_plugin_file</span></code> (or <code class="docutils literal notranslate"><span class="pre">grunk::plugin::load_script</span></code>) - see <code class="docutils literal notranslate"><span class="pre">grunk/plugin/loader.hpp</span></code> for the full native ABI and <code class="docutils literal notranslate"><span class="pre">grunk/dynamic/state.hpp</span></code> for all three <code class="docutils literal notranslate"><span class="pre">load_*_plugin</span></code>/<code class="docutils literal notranslate"><span class="pre">begin_plugin</span></code> methods.</p>
 </section>
+</section>
+<section id="consuming-grunk">
+<h1>Consuming grunk<a class="headerlink" href="#consuming-grunk" title="Link to this heading">¶</a></h1>
+<p>Build and install grunk, then consume it from a downstream project via <code class="docutils literal notranslate"><span class="pre">find_package(grunk)</span></code> -
+<strong>do not</strong> vendor grunk’s source into another project via <code class="docutils literal notranslate"><span class="pre">FetchContent</span></code>/<code class="docutils literal notranslate"><span class="pre">add_subdirectory</span></code>, and do not
+link it statically. <code class="docutils literal notranslate"><span class="pre">grunk</span></code>/<code class="docutils literal notranslate"><span class="pre">grunk::recipe</span></code>/<code class="docutils literal notranslate"><span class="pre">grunk::plugin</span></code> are deliberately built as <code class="docutils literal notranslate"><span class="pre">SHARED</span></code> libraries
+with no option to change that, so that every consumer loaded into one process - native plugins
+(<code class="docutils literal notranslate"><span class="pre">grunk-occt</span></code>, <code class="docutils literal notranslate"><span class="pre">grunk-adolc</span></code>, …), the Python bindings, a GUI - dynamically links the <em>same</em> physical
+<code class="docutils literal notranslate"><span class="pre">.so</span></code>/<code class="docutils literal notranslate"><span class="pre">.dylib</span></code>/<code class="docutils literal notranslate"><span class="pre">.dll</span></code>. Two independently-compiled copies of grunk loaded into one process is a real,
+previously-confirmed hazard: <code class="docutils literal notranslate"><span class="pre">std::type_index</span></code>-keyed dispatch (<code class="docutils literal notranslate"><span class="pre">grunk::dynamic</span></code>‘s type/function registry)
+silently fails to match across copies, since each gets its own <code class="docutils literal notranslate"><span class="pre">type_info</span></code> identity, producing
+wrong-dispatch bugs that are hard to diagnose. Attempting to configure grunk as a CMake subproject fails
+fast with an error pointing back here, rather than the confusing missing-header error it used to produce.</p>
 </section>
 <section id="documentation">
 <h1>Documentation<a class="headerlink" href="#documentation" title="Link to this heading">¶</a></h1>
-<p><a class="reference external" href="https://paradigms.pages.gitlab.dlr.de/grunk/">Read the documentation</a> to learn more.</p>
+<p><a class="reference external" href="https://grunk-dev.github.io/grunk/">Read the documentation</a> to learn more.</p>
 </section>
 <section id="license">
 <h1>License<a class="headerlink" href="#license" title="Link to this heading">¶</a></h1>
@@ -441,6 +493,14 @@ SPDX-License-Identifier: MPL-2.0
 <li class="toctree-l2"><a class="reference internal" href="usage.html#dynamic-mode">Dynamic Mode</a></li>
 <li class="toctree-l2"><a class="reference internal" href="usage.html#grunk-plugins">Grunk plugins</a></li>
 <li class="toctree-l2"><a class="reference internal" href="usage.html#grunk-recipes">Grunk Recipes</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="writing_plugins.html">Writing Plugins</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="writing_plugins.html#plain-c-plugin">Plain C++ plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="writing_plugins.html#compiled-lua-plugin">Compiled Lua plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="writing_plugins.html#pure-lua-plugin">Pure Lua plugin</a></li>
+<li class="toctree-l2"><a class="reference internal" href="writing_plugins.html#generating-bindings-with-the-code-generator">Generating bindings with the code generator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="writing_plugins.html#sharing-plugins">Sharing Plugins</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="design.html">Design Principles</a><ul>

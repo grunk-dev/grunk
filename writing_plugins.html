@@ -1,0 +1,751 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="./">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Design Principles" href="design.html"><link rel="prev" title="Usage" href="usage.html">
+        <link rel="prefetch" href="_static/grunk_logo.png" as="image">
+
+    <!-- Generated with Sphinx 7.3.7 and Furo 2025.12.19 -->
+        <title>Writing Plugins - grunk 0.5.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="index.html"><div class="brand">grunk 0.5.0 documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="index.html">
+  <div class="sidebar-logo-container">
+    <img class="sidebar-logo" src="_static/grunk_logo.png" alt="Logo"/>
+  </div>
+  
+  <span class="sidebar-brand-text">grunk 0.5.0 documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="usage.html">Usage</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Writing Plugins</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design.html">Design Principles</a></li>
+<li class="toctree-l1"><a class="reference internal" href="code.html">C++ API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="genindex.html">Index</a></li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="view-this-page">
+  <a class="muted-link" href="_sources/writing_plugins.rst.txt" title="View this page">
+    <svg><use href="#svg-eye"></use></svg>
+    <span class="visually-hidden">View this page</span>
+  </a>
+</div>
+<div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <section id="writing-plugins">
+<h1>Writing Plugins<a class="headerlink" href="#writing-plugins" title="Link to this heading">¶</a></h1>
+<p>Writing a plugin means picking one of the three kinds described in
+<a class="reference internal" href="usage.html#using-plugins"><span class="std std-ref">Grunk plugins</span></a> and giving it a name and a version.</p>
+<section id="plain-c-plugin">
+<span id="id1"></span><h2>Plain C++ plugin<a class="headerlink" href="#plain-c-plugin" title="Link to this heading">¶</a></h2>
+<p>A plain C++ plugin is a shared library exporting two fixed entry points, so a generic loader
+(<code class="docutils literal notranslate"><span class="pre">grunk::plugin::load_native</span></code>) can find them without already knowing the plugin’s name:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="c1">// my_plugin.cpp - built as its own shared library, e.g. my_plugin.so</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;grunk/grunk.hpp&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;grunk/plugin.hpp&gt;</span>
+
+<span class="k">struct</span><span class="w"> </span><span class="nc">MyScalar</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="nf">get</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">v</span><span class="p">;</span>
+<span class="p">};</span>
+
+<span class="n">GRUNK_PLUGIN_INFO</span><span class="p">(</span><span class="s">&quot;my_plugin&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;1.0.0&quot;</span><span class="p">)</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="n">register_my_plugin</span><span class="p">(</span><span class="n">grunk</span><span class="o">::</span><span class="n">state</span><span class="o">&amp;</span><span class="w"> </span><span class="n">state</span><span class="p">,</span><span class="w"> </span><span class="n">grunk</span><span class="o">::</span><span class="n">PluginInfo</span><span class="w"> </span><span class="k">const</span><span class="o">&amp;</span><span class="w"> </span><span class="n">info</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="c1">// begin_plugin returns a plugin_namespace proxy and records the plugin&#39;s</span>
+<span class="w">    </span><span class="c1">// identity - the proxy remembers its own namespace table and qualifier, so</span>
+<span class="w">    </span><span class="c1">// register_type/register_function calls against it don&#39;t need to repeat</span>
+<span class="w">    </span><span class="c1">// either one, unlike an ordinary register_type/register_function call</span>
+<span class="w">    </span><span class="c1">// against the raw environment in the &quot;Interacting with the Lua state&quot;</span>
+<span class="w">    </span><span class="c1">// example above.</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">ns</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state</span><span class="p">.</span><span class="n">begin_plugin</span><span class="p">(</span><span class="n">info</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">ns</span><span class="p">.</span><span class="n">register_type</span><span class="o">&lt;</span><span class="n">MyScalar</span><span class="o">&gt;</span><span class="p">(</span><span class="s">&quot;MyScalar&quot;</span><span class="p">)</span>
+<span class="w">        </span><span class="p">.</span><span class="n">add_constructors</span><span class="p">([](</span><span class="kt">double</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">MyScalar</span><span class="p">{</span><span class="n">v</span><span class="p">};</span><span class="w"> </span><span class="p">})</span>
+<span class="w">        </span><span class="p">.</span><span class="n">add_member_function</span><span class="p">(</span><span class="s">&quot;get&quot;</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">MyScalar</span><span class="o">::</span><span class="n">get</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">ns</span><span class="p">.</span><span class="n">register_function</span><span class="p">(</span>
+<span class="w">        </span><span class="s">&quot;add&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="p">[](</span><span class="n">MyScalar</span><span class="w"> </span><span class="k">const</span><span class="o">&amp;</span><span class="w"> </span><span class="n">l</span><span class="p">,</span><span class="w"> </span><span class="n">MyScalar</span><span class="w"> </span><span class="k">const</span><span class="o">&amp;</span><span class="w"> </span><span class="n">r</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">MyScalar</span><span class="p">{</span><span class="n">l</span><span class="p">.</span><span class="n">get</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">get</span><span class="p">()};</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">);</span>
+<span class="p">}</span>
+<span class="n">GRUNK_PLUGIN_REGISTER</span><span class="p">(</span><span class="n">register_my_plugin</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">GRUNK_PLUGIN_INFO</span></code> defines the <code class="docutils literal notranslate"><span class="pre">grunk_plugin_info</span></code> entry point, reporting the plugin’s identity;
+<code class="docutils literal notranslate"><span class="pre">register_my_plugin</span></code> (wrapped into the actual <code class="docutils literal notranslate"><span class="pre">grunk_plugin_register</span></code> entry point by
+<code class="docutils literal notranslate"><span class="pre">GRUNK_PLUGIN_REGISTER</span></code> - see below) is handed that same <code class="docutils literal notranslate"><span class="pre">PluginInfo</span></code> back and does the actual
+registration. <code class="docutils literal notranslate"><span class="pre">GRUNK_PLUGIN_INFO</span></code> is equivalent to writing
+<code class="docutils literal notranslate"><span class="pre">GRUNK_PLUGIN_EXPORT</span> <span class="pre">grunk::PluginInfo</span> <span class="pre">grunk_plugin_info()</span> <span class="pre">{</span> <span class="pre">return</span> <span class="pre">grunk::PluginInfo{name,</span> <span class="pre">version};</span> <span class="pre">}</span></code>
+by hand, plus an MSVC-only <code class="docutils literal notranslate"><span class="pre">#pragma</span></code> suppressing warning C4190 (an <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;C&quot;</span></code> function returning a
+non-POD type - <code class="docutils literal notranslate"><span class="pre">PluginInfo</span></code> holds two <code class="docutils literal notranslate"><span class="pre">std::string</span></code> members - which is expected here, not a bug: see
+the note on <code class="docutils literal notranslate"><span class="pre">GRUNK_PLUGIN_EXPORT</span></code> below on why the <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;C&quot;</span></code> is only about symbol naming, not
+real C ABI compatibility). Always prefer the macro over the hand-written form. Registering
+against <code class="docutils literal notranslate"><span class="pre">ns</span></code> (a
+<code class="docutils literal notranslate"><span class="pre">grunk::plugin_namespace</span></code>) instead of the raw environment is what puts <code class="docutils literal notranslate"><span class="pre">MyScalar</span></code>/<code class="docutils literal notranslate"><span class="pre">add</span></code> under
+the <code class="docutils literal notranslate"><span class="pre">my_plugin</span></code> namespace (<code class="docutils literal notranslate"><span class="pre">my_plugin.MyScalar</span></code>, <code class="docutils literal notranslate"><span class="pre">my_plugin.add</span></code>) instead of flat in the
+environment, and keeps their <em>serialized</em> form (used when writing a recipe to file) resolvable by
+that same qualified path when the recipe is read back in - <code class="docutils literal notranslate"><span class="pre">ns</span></code> already knows both its own table
+and its qualifier (<code class="docutils literal notranslate"><span class="pre">info.name</span></code>), so there is nothing left to pass explicitly at each call. Code
+that genuinely needs the raw <code class="docutils literal notranslate"><span class="pre">sol::table</span></code> (e.g. to override the qualifier, or to call
+<code class="docutils literal notranslate"><span class="pre">grunk::state</span></code>’s own <code class="docutils literal notranslate"><span class="pre">register_type</span></code>/<code class="docutils literal notranslate"><span class="pre">register_function</span></code> directly) can still get at it via
+<code class="docutils literal notranslate"><span class="pre">ns.table()</span></code> (or the implicit conversion <code class="docutils literal notranslate"><span class="pre">ns</span></code> itself supports).</p>
+<p><code class="docutils literal notranslate"><span class="pre">GRUNK_PLUGIN_EXPORT</span></code> (not a plain <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;C&quot;</span></code>) is what makes this portable: a plain
+<code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;C&quot;</span></code> is enough on Linux/macOS, where a shared library exports its symbols by default,
+but not on Windows, where a DLL exports nothing unless a symbol is explicitly marked
+<code class="docutils literal notranslate"><span class="pre">__declspec(dllexport)</span></code> - exactly what <code class="docutils literal notranslate"><span class="pre">GRUNK_PLUGIN_EXPORT</span></code> expands to there.</p>
+<p><cite>GRUNK_PLUGIN_REGISTER</cite> generates the actual <cite>grunk_plugin_register</cite> entry point around your
+registration function: it catches any exception your function throws <em>on the plugin’s own side</em> of
+the <cite>dlopen</cite>/<cite>dlsym</cite> boundary and reports failure as a plain error string instead, since an
+uncaught C++ exception is not safe to unwind across that boundary unless the plugin and the host
+were built with the exact same compiler, standard library, and grunk/sol2/Lua versions - a real risk
+once a plugin is its own separate build, as <cite>my_plugin.cpp</cite> above would typically be. Always use the
+macro rather than defining <cite>grunk_plugin_register</cite> by hand.</p>
+<section id="registering-an-overloaded-method">
+<h3>Registering an overloaded method<a class="headerlink" href="#registering-an-overloaded-method" title="Link to this heading">¶</a></h3>
+<p>Wrapping an existing C++ type is where overloaded methods first become a problem: a bare
+<code class="docutils literal notranslate"><span class="pre">&amp;Type::Method</span></code> doesn’t compile when <code class="docutils literal notranslate"><span class="pre">Method</span></code> is overloaded, since there’s no single function
+pointer type to deduce - <code class="docutils literal notranslate"><span class="pre">add_member_function</span></code>’s <code class="docutils literal notranslate"><span class="pre">F</span></code> template parameter has nothing to bind
+against. Picking one overload takes an explicit member-pointer <code class="docutils literal notranslate"><span class="pre">static_cast</span></code>:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">MyScalar</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="nf">get</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">set</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">set</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">scale</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">scale</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">v</span><span class="p">;</span>
+<span class="p">};</span>
+
+<span class="n">ns</span><span class="p">.</span><span class="n">register_type</span><span class="o">&lt;</span><span class="n">MyScalar</span><span class="o">&gt;</span><span class="p">(</span><span class="s">&quot;MyScalar&quot;</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="n">add_constructors</span><span class="p">([](</span><span class="kt">double</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">MyScalar</span><span class="p">{</span><span class="n">v</span><span class="p">};</span><span class="w"> </span><span class="p">})</span>
+<span class="w">    </span><span class="p">.</span><span class="n">add_member_function</span><span class="p">(</span><span class="s">&quot;get&quot;</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">MyScalar</span><span class="o">::</span><span class="n">get</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="n">add_member_function</span><span class="p">(</span><span class="s">&quot;set&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">void</span><span class="w"> </span><span class="p">(</span><span class="n">MyScalar</span><span class="o">::*</span><span class="p">)(</span><span class="kt">double</span><span class="p">)</span><span class="o">&gt;</span><span class="p">(</span><span class="o">&amp;</span><span class="n">MyScalar</span><span class="o">::</span><span class="n">set</span><span class="p">));</span>
+</pre></div>
+</div>
+<p>If more than one overload genuinely needs to be reachable from Lua under the same name,
+<code class="docutils literal notranslate"><span class="pre">add_member_functions</span></code> (plural) takes several such casts at once and wraps them in a single
+<code class="docutils literal notranslate"><span class="pre">sol::overload(...)</span></code> set, mirroring <code class="docutils literal notranslate"><span class="pre">add_constructors</span></code>’s ergonomics:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">ns</span><span class="p">.</span><span class="n">register_type</span><span class="o">&lt;</span><span class="n">MyScalar</span><span class="o">&gt;</span><span class="p">(</span><span class="s">&quot;MyScalar&quot;</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="n">add_constructors</span><span class="p">([](</span><span class="kt">double</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">MyScalar</span><span class="p">{</span><span class="n">v</span><span class="p">};</span><span class="w"> </span><span class="p">})</span>
+<span class="w">    </span><span class="p">.</span><span class="n">add_member_function</span><span class="p">(</span><span class="s">&quot;get&quot;</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">MyScalar</span><span class="o">::</span><span class="n">get</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="n">add_member_functions</span><span class="p">(</span><span class="s">&quot;set&quot;</span><span class="p">,</span>
+<span class="w">        </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">void</span><span class="w"> </span><span class="p">(</span><span class="n">MyScalar</span><span class="o">::*</span><span class="p">)(</span><span class="kt">double</span><span class="p">)</span><span class="o">&gt;</span><span class="p">(</span><span class="o">&amp;</span><span class="n">MyScalar</span><span class="o">::</span><span class="n">set</span><span class="p">),</span>
+<span class="w">        </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">void</span><span class="w"> </span><span class="p">(</span><span class="n">MyScalar</span><span class="o">::*</span><span class="p">)(</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="p">)</span><span class="o">&gt;</span><span class="p">(</span><span class="o">&amp;</span><span class="n">MyScalar</span><span class="o">::</span><span class="n">set</span><span class="p">));</span>
+</pre></div>
+</div>
+<p>As with a manually-passed <code class="docutils literal notranslate"><span class="pre">sol::overload(...)</span></code>, a method registered this way gets no return-type
+hint, so a <code class="docutils literal notranslate"><span class="pre">DynamicFeature</span></code> it returns can’t use native colon-call dispatch and needs an explicit
+<code class="docutils literal notranslate"><span class="pre">:as(Type)</span></code> call or the qualified <code class="docutils literal notranslate"><span class="pre">TypeName.method(...)</span></code> form instead.</p>
+<p>Building the plugin only needs the <code class="docutils literal notranslate"><span class="pre">grunk::plugin</span></code> CMake target:</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nb">add_library</span><span class="p">(</span><span class="s">my_plugin</span><span class="w"> </span><span class="s">SHARED</span><span class="w"> </span><span class="s">my_plugin.cpp</span><span class="p">)</span>
+<span class="nb">target_link_libraries</span><span class="p">(</span><span class="s">my_plugin</span><span class="w"> </span><span class="s">PRIVATE</span><span class="w"> </span><span class="s">grunk::plugin</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="compiled-lua-plugin">
+<h2>Compiled Lua plugin<a class="headerlink" href="#compiled-lua-plugin" title="Link to this heading">¶</a></h2>
+<p>A compiled Lua plugin is a shim around an existing compiled Lua C extension you didn’t write by
+hand - e.g. a <a class="reference external" href="https://www.swig.org/">SWIG</a> Lua binding for a large existing library. The shim
+links directly against that extension and re-exposes it through the same fixed ABI as a plain C++
+plugin, so the loader never needs to know the difference:</p>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="c1">// my_swig_plugin.cpp</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;grunk/grunk.hpp&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;grunk/plugin.hpp&gt;</span>
+
+<span class="c1">// The SWIG-generated module&#39;s own entry point, following Lua&#39;s luaopen_* convention.</span>
+<span class="k">extern</span><span class="w"> </span><span class="s">&quot;C&quot;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">luaopen_mymodule</span><span class="p">(</span><span class="n">lua_State</span><span class="o">*</span><span class="w"> </span><span class="n">L</span><span class="p">);</span>
+
+<span class="n">GRUNK_PLUGIN_INFO</span><span class="p">(</span><span class="s">&quot;mymodule&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;1.0.0&quot;</span><span class="p">)</span><span class="w"> </span><span class="c1">// name must match the SWIG module&#39;s own name</span>
+
+<span class="kt">void</span><span class="w"> </span><span class="n">register_mymodule_plugin</span><span class="p">(</span><span class="n">grunk</span><span class="o">::</span><span class="n">state</span><span class="o">&amp;</span><span class="w"> </span><span class="n">state</span><span class="p">,</span><span class="w"> </span><span class="n">grunk</span><span class="o">::</span><span class="n">PluginInfo</span><span class="w"> </span><span class="k">const</span><span class="o">&amp;</span><span class="w"> </span><span class="n">info</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">ns</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">state</span><span class="p">.</span><span class="n">load_compiled_plugin</span><span class="p">(</span><span class="n">info</span><span class="p">,</span><span class="w"> </span><span class="n">luaopen_mymodule</span><span class="p">);</span>
+
+<span class="w">    </span><span class="c1">// Classes a SWIG-Lua binding exposes need one extra step: their constructor/methods</span>
+<span class="w">    </span><span class="c1">// aren&#39;t plain table entries the way a free function is, so register_external_type</span>
+<span class="w">    </span><span class="c1">// bridges them generically instead of requiring a compile-time C++ type. Unlike</span>
+<span class="w">    </span><span class="c1">// state::register_external_type, ns.register_external_type only needs the class&#39;s</span>
+<span class="w">    </span><span class="c1">// own short name - it auto-prefixes &quot;mymodule.&quot; for you.</span>
+<span class="w">    </span><span class="n">sol</span><span class="o">::</span><span class="n">table</span><span class="w"> </span><span class="n">my_class_ctor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ns</span><span class="p">[</span><span class="s">&quot;MyClass&quot;</span><span class="p">];</span>
+<span class="w">    </span><span class="n">ns</span><span class="p">.</span><span class="n">register_external_type</span><span class="p">(</span><span class="s">&quot;MyClass&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">my_class_ctor</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="n">GRUNK_PLUGIN_REGISTER</span><span class="p">(</span><span class="n">register_mymodule_plugin</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">load_compiled_plugin</span></code> loads the module, makes its free functions grunk-trackable, and registers
+it under <code class="docutils literal notranslate"><span class="pre">info.name</span></code> - unlike <code class="docutils literal notranslate"><span class="pre">begin_plugin</span></code>, it mints its own namespace table (the module’s
+own table), so there is no separate namespace to fetch first; <code class="docutils literal notranslate"><span class="pre">ns</span></code> is a <code class="docutils literal notranslate"><span class="pre">grunk::plugin_namespace</span></code>
+either way.</p>
+</section>
+<section id="pure-lua-plugin">
+<h2>Pure Lua plugin<a class="headerlink" href="#pure-lua-plugin" title="Link to this heading">¶</a></h2>
+<p>A pure Lua plugin needs no compilation at all - just a Lua source file, loaded with an explicit
+name and version (a bare <code class="docutils literal notranslate"><span class="pre">.lua</span></code> file carries no identity of its own, unlike a native plugin’s
+<code class="docutils literal notranslate"><span class="pre">grunk_plugin_info</span></code>):</p>
+<div class="highlight-lua notranslate"><div class="highlight"><pre><span></span><span class="c1">-- my_lua_plugin.lua</span>
+<span class="kr">function</span><span class="w"> </span><span class="nf">add_one</span><span class="p">(</span><span class="nv">x</span><span class="p">)</span>
+<span class="w">    </span><span class="kr">return</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span>
+<span class="kr">end</span>
+</pre></div>
+</div>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="n">grunk</span><span class="o">::</span><span class="n">state</span><span class="w"> </span><span class="n">grunk</span><span class="p">;</span>
+<span class="n">grunk</span><span class="p">.</span><span class="n">load_lua_plugin_file</span><span class="p">(</span><span class="n">grunk</span><span class="o">::</span><span class="n">PluginInfo</span><span class="p">{</span><span class="s">&quot;my_lua_plugin&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;1.0.0&quot;</span><span class="p">},</span><span class="w"> </span><span class="s">&quot;my_lua_plugin.lua&quot;</span><span class="p">);</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">load_lua_plugin_file</span></code>/<code class="docutils literal notranslate"><span class="pre">load_lua_plugin_script</span></code> are thin wrappers over
+<code class="docutils literal notranslate"><span class="pre">run_module_file</span></code>/<code class="docutils literal notranslate"><span class="pre">run_module_script</span></code> (see <a class="reference internal" href="usage.html#module"><span class="std std-ref">Modules</span></a>) that additionally record
+the plugin’s identity, so this kind shares the same <code class="docutils literal notranslate"><span class="pre">uses:</span></code>-block validation and namespacing as
+the other two.</p>
+</section>
+<section id="generating-bindings-with-the-code-generator">
+<span id="generating-bindings"></span><h2>Generating bindings with the code generator<a class="headerlink" href="#generating-bindings-with-the-code-generator" title="Link to this heading">¶</a></h2>
+<p>Every plain C++ plugin above is really just a list of <code class="docutils literal notranslate"><span class="pre">register_type</span></code>/<code class="docutils literal notranslate"><span class="pre">add_constructors</span></code>/
+<code class="docutils literal notranslate"><span class="pre">add_member_function</span></code> calls - one per class, constructor, and method you want to expose. Writing
+that by hand is fine for a small, purpose-built type like <code class="docutils literal notranslate"><span class="pre">MyScalar</span></code> above. It’s a chore for an
+<em>existing</em> C++ library, whose header already lists every class and method you’d want - you’d be
+typing the same information twice, and the two copies drift apart the moment the library’s header
+changes.</p>
+<p><code class="docutils literal notranslate"><span class="pre">grunk.codegen</span></code> (part of the <code class="docutils literal notranslate"><span class="pre">grunk</span></code> package, also available as the <code class="docutils literal notranslate"><span class="pre">grunk</span></code> command’s
+<code class="docutils literal notranslate"><span class="pre">codegen</span></code> subcommand) reads a library’s C++ headers and generates that plugin code for you, driven
+by a small <code class="docutils literal notranslate"><span class="pre">codegen/config.yml</span></code> next to your plugin’s own source.</p>
+<section id="getting-started">
+<h3>Getting started<a class="headerlink" href="#getting-started" title="Link to this heading">¶</a></h3>
+<p>A minimal <code class="docutils literal notranslate"><span class="pre">config.yml</span></code> just lists which headers to read:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">modules</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">widgets</span>
+<span class="w">    </span><span class="nt">headers</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">widgets.hpp</span><span class="w">        </span><span class="c1"># a literal filename</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">shapes_*.hpp</span><span class="w">       </span><span class="c1"># or a glob pattern, matched against --include-dir</span>
+</pre></div>
+</div>
+<p>Run it with:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">grunk codegen --config codegen/config.yml --include-dir /path/to/library/include --output-dir generated</span>
+</pre></div>
+</div>
+<p>For every class, struct, enum, and namespace it finds, this generates code registering every public
+constructor and method it knows how to bind. Most of the time, that’s everything you’d hope for:
+plain numbers and booleans, enums, and classes - including a class from a <em>different</em> library or
+plugin, since Lua doesn’t need to know about a type ahead of time to use it. What it genuinely can’t
+figure out on its own (a smart pointer, a fixed-size array, or some other library-specific pattern)
+gets skipped - never silently, though: every run prints a summary of what it accepted and what it
+skipped, and why, so you always know what (if anything) needs a bit of extra help, described below.</p>
+<p>A few more config keys cover most of what’s left, still plain data, no Python required:</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Key</p></th>
+<th class="head"><p>Purpose</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">modules[].blacklist</span></code></p></td>
+<td><p>A list of <code class="docutils literal notranslate"><span class="pre">ClassName</span></code>/<code class="docutils literal notranslate"><span class="pre">ClassName::MethodName</span></code> symbols to exclude outright, each usually
+commented with why.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">modules[].exclude_headers</span></code></p></td>
+<td><p>Drops specific glob-matched filenames <em>before</em> they’re parsed - for a header that doesn’t
+parse standalone at all.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">modules[].extra_includes</span></code></p></td>
+<td><p>Extra <code class="docutils literal notranslate"><span class="pre">#include</span></code> lines a module’s generated <code class="docutils literal notranslate"><span class="pre">.cpp</span></code> needs for a type it only forward-declares
+itself.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">translation_units</span></code></p></td>
+<td><p>Controls whether each module compiles as its own translation unit (the default) or several
+are grouped/merged together - see the generator’s own docstring for when this matters.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="teaching-it-your-library-s-own-patterns">
+<h3>Teaching it your library’s own patterns<a class="headerlink" href="#teaching-it-your-library-s-own-patterns" title="Link to this heading">¶</a></h3>
+<p>The generator doesn’t know anything about your specific library - only the handful of common C++
+patterns described above. For anything your library does differently - a smart-pointer wrapper, a
+fixed-size container, a type that looks different depending on a build flag, or any other
+library-specific quirk - you teach the generator with a small Python file. Point <code class="docutils literal notranslate"><span class="pre">config.yml</span></code> at it
+with an optional <code class="docutils literal notranslate"><span class="pre">code_generator:</span></code> key, naming a file (relative to <code class="docutils literal notranslate"><span class="pre">config.yml</span></code> itself) that
+subclasses <code class="docutils literal notranslate"><span class="pre">grunk.codegen.generate.CodeGenerator</span></code> and overrides only what it needs, calling
+<code class="docutils literal notranslate"><span class="pre">super()</span></code> for everything else:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">code_generator</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">hooks.py</span>
+</pre></div>
+</div>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># codegen/hooks.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">grunk.codegen</span><span class="w"> </span><span class="kn">import</span> <span class="n">generate</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Hooks</span><span class="p">(</span><span class="n">generate</span><span class="o">.</span><span class="n">CodeGenerator</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">classify_param</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">param</span><span class="p">,</span> <span class="n">registered_types</span><span class="p">,</span> <span class="n">registered_enums</span><span class="p">):</span>
+        <span class="c1"># &quot;widget_lib::vec3&quot; is this library&#39;s own fixed-size 3-element</span>
+        <span class="c1"># container - convert it to/from a plain std::array&lt;double, 3&gt; at</span>
+        <span class="c1"># the Lua boundary.</span>
+        <span class="k">return</span> <span class="s2">&quot;vec3&quot;</span> <span class="k">if</span> <span class="n">param</span><span class="o">.</span><span class="n">base</span> <span class="o">==</span> <span class="s2">&quot;widget_lib::vec3&quot;</span> <span class="k">else</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">emit_param</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">param</span><span class="p">,</span> <span class="n">kind</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="o">!=</span> <span class="s2">&quot;vec3&quot;</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>  <span class="c1"># not ours - fall back to the plain builtin declaration</span>
+        <span class="k">return</span> <span class="p">(</span><span class="sa">f</span><span class="s2">&quot;std::array&lt;double, 3&gt; const&amp; </span><span class="si">{</span><span class="n">param</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="sa">f</span><span class="s2">&quot;widget_lib::vec3(</span><span class="si">{</span><span class="n">param</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">[0], </span><span class="si">{</span><span class="n">param</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">[1], </span><span class="si">{</span><span class="n">param</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">[2])&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>That’s usually all it takes - most plugins need only a couple of overrides like this, not a rewrite
+of the generator. Here’s what you can override:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 28.0%" />
+<col style="width: 42.0%" />
+<col style="width: 30.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Method</p></th>
+<th class="head"><p>What it’s for</p></th>
+<th class="head"><p>Example</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">classify_param(param,</span> <span class="pre">registered_types,</span> <span class="pre">registered_enums)</span></code></p></td>
+<td><p>Recognizing a parameter/return type the built-ins don’t already handle - return any name you
+like for it. Returning <code class="docutils literal notranslate"><span class="pre">None</span></code> doesn’t necessarily mean “unsupported” - a plain class name is
+usually accepted anyway, with no help from you (see “Passing a type through unchanged” below).</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;vec3&quot;</span></code> for a <code class="docutils literal notranslate"><span class="pre">widget_lib::vec3</span></code> parameter, above.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">classify_ctor_mode(class_name,</span> <span class="pre">base_chain)</span></code></p></td>
+<td><p>Deciding how a class gets constructed, beyond the two defaults (a plain value, or a
+<code class="docutils literal notranslate"><span class="pre">unique_ptr</span></code> for a class with a destructor). <code class="docutils literal notranslate"><span class="pre">base_chain</span></code> lists that class’s parent
+classes - inspect it for a base class name or naming convention that signals something
+different is needed.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;handle&quot;</span></code> if <code class="docutils literal notranslate"><span class="pre">&quot;RcBase&quot;</span></code> appears anywhere in <code class="docutils literal notranslate"><span class="pre">base_chain</span></code> - see “A worked example”
+below.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">emit_param(param,</span> <span class="pre">kind)</span></code></p></td>
+<td><p>The declaration and call text for one parameter of a kind your own <code class="docutils literal notranslate"><span class="pre">classify_param</span></code>
+returned.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">(&quot;std::array&lt;double,</span> <span class="pre">3&gt;</span> <span class="pre">const&amp;</span> <span class="pre">x&quot;,</span> <span class="pre">&quot;widget_lib::vec3(x[0],</span> <span class="pre">x[1],</span> <span class="pre">x[2])&quot;)</span></code> for <code class="docutils literal notranslate"><span class="pre">&quot;vec3&quot;</span></code>,
+above.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">emit_constructor(class_name,</span> <span class="pre">ctor_mode,</span> <span class="pre">param_decls,</span> <span class="pre">args_str)</span></code></p></td>
+<td><p>The full constructor expression, for any <code class="docutils literal notranslate"><span class="pre">ctor_mode</span></code> beyond the two defaults.</p></td>
+<td><p>Heap-allocate and wrap in a smart pointer instead of returning by value - see “A worked
+example” below.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">emit_bases(class_name,</span> <span class="pre">chain)</span></code></p></td>
+<td><p>Which of a class’s parent classes to actually register (<code class="docutils literal notranslate"><span class="pre">chain</span></code> lists all of them). Default:
+all of them. Override to leave some out, e.g. when the deeper ones aren’t meaningful on the
+Lua side.</p></td>
+<td><p>Stop right after a named base class - see “A worked example” below.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">emit_return_type(return_spelling)</span></code></p></td>
+<td><p>Rewriting the emitted C++ return-type text, if your library needs it (e.g. dropping a
+reference off a returned smart-pointer type).</p></td>
+<td><p>Strip a <code class="docutils literal notranslate"><span class="pre">&amp;</span></code> off a returned <code class="docutils literal notranslate"><span class="pre">widget_lib::Rc&lt;T&gt;</span> <span class="pre">const&amp;</span></code> so it’s returned by value instead.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">emit_callable(callable,</span> <span class="pre">kinds,</span> <span class="pre">ctor_mode)</span></code></p></td>
+<td><p>The one method that builds everything else: given a constructor, method, or function and its
+already-classified parameters, it returns the full C++ expression for it. Override this
+<em>wholesale</em> (calling it again via <code class="docutils literal notranslate"><span class="pre">super()</span></code>) when one callable needs more than one version
+of itself - see below.</p></td>
+<td><p>See “Supporting build-time variants” below.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="supporting-build-time-variants">
+<h3>Supporting build-time variants<a class="headerlink" href="#supporting-build-time-variants" title="Link to this heading">¶</a></h3>
+<p>Some libraries can be built two different ways - say, with or without support for a third-party
+algorithmic-differentiation library - where a handful of parameter types need different C++ text
+depending on which build is active, selected by a preprocessor macro. The generator has no built-in
+idea of “variants” at all - you get the same effect just by overriding <code class="docutils literal notranslate"><span class="pre">emit_callable</span></code> and calling
+it twice, once per variant, and combining the two results yourself:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Hooks</span><span class="p">(</span><span class="n">generate</span><span class="o">.</span><span class="n">CodeGenerator</span><span class="p">):</span>
+    <span class="n">_ad_variant</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># private state - only this file ever reads it</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">classify_param</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">param</span><span class="p">,</span> <span class="n">registered_types</span><span class="p">,</span> <span class="n">registered_enums</span><span class="p">):</span>
+        <span class="c1"># &quot;Scalar&quot; is this library&#39;s own typedef for a real number, the</span>
+        <span class="c1"># same role OCCT&#39;s Standard_Real or ADOL-C&#39;s adouble play for</span>
+        <span class="c1"># their own libraries. A plain C++ &quot;double&quot; is already handled by</span>
+        <span class="c1"># the generator&#39;s own built-in support and never reaches this</span>
+        <span class="c1"># method at all - which is exactly why a library needing two</span>
+        <span class="c1"># variants gives its scalar a named typedef instead of &quot;double&quot;.</span>
+        <span class="k">return</span> <span class="s2">&quot;scalar&quot;</span> <span class="k">if</span> <span class="n">param</span><span class="o">.</span><span class="n">base</span> <span class="o">==</span> <span class="s2">&quot;Scalar&quot;</span> <span class="k">else</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">emit_param</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">param</span><span class="p">,</span> <span class="n">kind</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">kind</span> <span class="o">==</span> <span class="s2">&quot;scalar&quot;</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_ad_variant</span><span class="p">:</span>
+            <span class="c1"># AD-enabled build: declare the parameter as the AD library&#39;s</span>
+            <span class="c1"># own scalar type instead - no conversion needed, just a</span>
+            <span class="c1"># different declared C++ type.</span>
+            <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;adouble </span><span class="si">{</span><span class="n">param</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">param</span><span class="o">.</span><span class="n">name</span>
+        <span class="k">return</span> <span class="kc">None</span>  <span class="c1"># plain build: &quot;Scalar&quot; needs no special handling at all</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">emit_callable</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">kinds</span><span class="p">,</span> <span class="n">ctor_mode</span><span class="p">):</span>
+        <span class="k">if</span> <span class="s2">&quot;scalar&quot;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">kinds</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">emit_callable</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">kinds</span><span class="p">,</span> <span class="n">ctor_mode</span><span class="p">)</span>
+        <span class="n">plain</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">emit_callable</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">kinds</span><span class="p">,</span> <span class="n">ctor_mode</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_ad_variant</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">alternate</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">emit_callable</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">kinds</span><span class="p">,</span> <span class="n">ctor_mode</span><span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_ad_variant</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">#if defined(MY_LIB_WITH_AD)</span><span class="se">\n</span><span class="si">{</span><span class="n">alternate</span><span class="si">}</span><span class="se">\n</span><span class="s2">#else</span><span class="se">\n</span><span class="si">{</span><span class="n">plain</span><span class="si">}</span><span class="se">\n</span><span class="s2">#endif</span><span class="se">\n</span><span class="s2">&quot;</span>
+</pre></div>
+</div>
+<p>Calling <code class="docutils literal notranslate"><span class="pre">super().emit_callable(...)</span></code> twice - once as normal, once with a private flag flipped that
+only this file’s own <code class="docutils literal notranslate"><span class="pre">emit_param</span></code> reads back - is what produces the two variants. The generator
+itself never needs to know anything about “variants” or your library’s own name; it’s an ordinary
+Python trick, entirely owned by your plugin’s own <code class="docutils literal notranslate"><span class="pre">hooks.py</span></code>. See
+<code class="docutils literal notranslate"><span class="pre">python/grunk/codegen/README.md</span></code> in the grunk repository if you want to go deeper into how the
+generator itself works.</p>
+</section>
+<section id="passing-a-type-through-unchanged">
+<h3>Passing a type through unchanged<a class="headerlink" href="#passing-a-type-through-unchanged" title="Link to this heading">¶</a></h3>
+<p>You don’t always need to understand a type to accept it. Sometimes you just want to hand it off to
+some other call untouched - a callback, an opaque handle, anything your plugin only forwards along
+without inspecting. For that, declare the parameter as a plain <code class="docutils literal notranslate"><span class="pre">sol::object</span></code> in <code class="docutils literal notranslate"><span class="pre">emit_param</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">classify_param</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">param</span><span class="p">,</span> <span class="n">registered_types</span><span class="p">,</span> <span class="n">registered_enums</span><span class="p">):</span>
+    <span class="k">return</span> <span class="s2">&quot;callback&quot;</span> <span class="k">if</span> <span class="n">param</span><span class="o">.</span><span class="n">base</span> <span class="o">==</span> <span class="s2">&quot;widget_lib::Callback&quot;</span> <span class="k">else</span> <span class="kc">None</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">emit_param</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">param</span><span class="p">,</span> <span class="n">kind</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">kind</span> <span class="o">!=</span> <span class="s2">&quot;callback&quot;</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>  <span class="c1"># not ours - some other kind (or a built-in) handles this parameter</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">&quot;sol::object </span><span class="si">{</span><span class="n">param</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">param</span><span class="o">.</span><span class="n">name</span>
+</pre></div>
+</div>
+<p>You’ll rarely need this for an ordinary class from your own library, or from another plugin -
+those are usually accepted automatically, as described under “Getting started” above. It’s mainly
+for a type you’re deliberately choosing not to look inside.</p>
+</section>
+<section id="a-worked-example-reference-counted-classes">
+<h3>A worked example: reference-counted classes<a class="headerlink" href="#a-worked-example-reference-counted-classes" title="Link to this heading">¶</a></h3>
+<p>Some libraries always heap-allocate a class and hand it back wrapped in a reference-counted smart
+pointer, rather than letting you construct it directly. Here’s how to teach the generator that
+pattern, in a few lines of <code class="docutils literal notranslate"><span class="pre">hooks.py</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">Hooks</span><span class="p">(</span><span class="n">generate</span><span class="o">.</span><span class="n">CodeGenerator</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">classify_ctor_mode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">class_name</span><span class="p">,</span> <span class="n">base_chain</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s2">&quot;handle&quot;</span> <span class="k">if</span> <span class="s2">&quot;RcBase&quot;</span> <span class="ow">in</span> <span class="n">base_chain</span> <span class="k">else</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">emit_bases</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">class_name</span><span class="p">,</span> <span class="n">chain</span><span class="p">):</span>
+        <span class="c1"># Stop the base-class list right at RcBase - anything further up</span>
+        <span class="c1"># is an internal detail, not something Lua needs to see.</span>
+        <span class="k">if</span> <span class="s2">&quot;RcBase&quot;</span> <span class="ow">in</span> <span class="n">chain</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">chain</span><span class="p">[:</span> <span class="n">chain</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">&quot;RcBase&quot;</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">chain</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">emit_constructor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">class_name</span><span class="p">,</span> <span class="n">ctor_mode</span><span class="p">,</span> <span class="n">param_decls</span><span class="p">,</span> <span class="n">args_str</span><span class="p">):</span>
+        <span class="c1"># Only called for ctor_mode == &quot;handle&quot; above - every other class</span>
+        <span class="c1"># still gets constructed the normal way.</span>
+        <span class="k">return</span> <span class="p">(</span><span class="sa">f</span><span class="s2">&quot;[](</span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">param_decls</span><span class="p">)</span><span class="si">}</span><span class="s2">) -&gt; widget_lib::Rc&lt;</span><span class="si">{</span><span class="n">class_name</span><span class="si">}</span><span class="s2">&gt; &quot;</span>
+                <span class="sa">f</span><span class="s2">&quot;</span><span class="se">{{</span><span class="s2"> return widget_lib::Rc&lt;</span><span class="si">{</span><span class="n">class_name</span><span class="si">}</span><span class="s2">&gt;(new </span><span class="si">{</span><span class="n">class_name</span><span class="si">}</span><span class="s2">(</span><span class="si">{</span><span class="n">args_str</span><span class="si">}</span><span class="s2">)); </span><span class="se">}}</span><span class="s2">&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The generator itself has no idea what “<code class="docutils literal notranslate"><span class="pre">RcBase</span></code>” means, or why its presence should change
+anything - that decision lives entirely in this small, self-contained file, not in the shared tool.
+See <code class="docutils literal notranslate"><span class="pre">grunk-occt</span></code>’s own <code class="docutils literal notranslate"><span class="pre">codegen/hooks.py</span></code> in the <a class="reference external" href="https://github.com/grunk-dev/grunk-occt">grunk-occt repository</a> for a real, more elaborate version of this pattern.</p>
+</section>
+</section>
+<section id="sharing-plugins">
+<span id="id2"></span><h2>Sharing Plugins<a class="headerlink" href="#sharing-plugins" title="Link to this heading">¶</a></h2>
+<p>Not yet implemented. Today, sharing a grunk plugin means sharing its source and build
+instructions. A package manager for distributing built grunk plugins, so a consumer
+doesn’t need a C++ toolchain at all, is planned future work.</p>
+</section>
+</section>
+
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          <a class="next-page" href="design.html">
+              <div class="page-info">
+                <div class="context">
+                  <span>Next</span>
+                </div>
+                <div class="title">Design Principles</div>
+              </div>
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+            </a>
+          <a class="prev-page" href="usage.html">
+              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
+              <div class="page-info">
+                <div class="context">
+                  <span>Previous</span>
+                </div>
+                
+                <div class="title">Usage</div>
+                
+              </div>
+            </a>
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, German Aerospace Center
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer">
+      
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Writing Plugins</a><ul>
+<li><a class="reference internal" href="#plain-c-plugin">Plain C++ plugin</a><ul>
+<li><a class="reference internal" href="#registering-an-overloaded-method">Registering an overloaded method</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#compiled-lua-plugin">Compiled Lua plugin</a></li>
+<li><a class="reference internal" href="#pure-lua-plugin">Pure Lua plugin</a></li>
+<li><a class="reference internal" href="#generating-bindings-with-the-code-generator">Generating bindings with the code generator</a><ul>
+<li><a class="reference internal" href="#getting-started">Getting started</a></li>
+<li><a class="reference internal" href="#teaching-it-your-library-s-own-patterns">Teaching it your library’s own patterns</a></li>
+<li><a class="reference internal" href="#supporting-build-time-variants">Supporting build-time variants</a></li>
+<li><a class="reference internal" href="#passing-a-type-through-unchanged">Passing a type through unchanged</a></li>
+<li><a class="reference internal" href="#a-worked-example-reference-counted-classes">A worked example: reference-counted classes</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#sharing-plugins">Sharing Plugins</a></li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
+      
+      
+    </aside>
+  </div>
+</div><script src="_static/documentation_options.js?v=1dd76d02"></script>
+    <script src="_static/doctools.js?v=9a2dae69"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>

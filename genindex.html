@@ -196,6 +196,7 @@
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="usage.html">Usage</a></li>
+<li class="toctree-l1"><a class="reference internal" href="writing_plugins.html">Writing Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="design.html">Design Principles</a></li>
 <li class="toctree-l1"><a class="reference internal" href="code.html">C++ API</a></li>
 <li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Index</a></li>
@@ -234,7 +235,7 @@
           
 <section class="genindex-section">
   <h1 id="index">Index</h1>
-  <div class="genindex-jumpbox"><a href="#A"><strong>A</strong></a> | <a href="#C"><strong>C</strong></a> | <a href="#D"><strong>D</strong></a> | <a href="#E"><strong>E</strong></a> | <a href="#F"><strong>F</strong></a> | <a href="#I"><strong>I</strong></a> | <a href="#L"><strong>L</strong></a> | <a href="#M"><strong>M</strong></a> | <a href="#P"><strong>P</strong></a> | <a href="#R"><strong>R</strong></a> | <a href="#S"><strong>S</strong></a> | <a href="#T"><strong>T</strong></a></div>
+  <div class="genindex-jumpbox"><a href="#A"><strong>A</strong></a> | <a href="#C"><strong>C</strong></a> | <a href="#D"><strong>D</strong></a> | <a href="#E"><strong>E</strong></a> | <a href="#F"><strong>F</strong></a> | <a href="#G"><strong>G</strong></a> | <a href="#I"><strong>I</strong></a> | <a href="#L"><strong>L</strong></a> | <a href="#M"><strong>M</strong></a> | <a href="#P"><strong>P</strong></a> | <a href="#R"><strong>R</strong></a> | <a href="#S"><strong>S</strong></a> | <a href="#T"><strong>T</strong></a></div>
 </section>
 <section id="A" class="genindex-section">
   <h2>A</h2>
@@ -250,10 +251,10 @@
 </li>
         <li><a href="code.html#_CPPv4N5grunk6Action10ReturnTypeE">Action::ReturnType (C++ type)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="code.html#_CPPv4N5grunk13ActionDynamicE">ActionDynamic (C++ class)</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="code.html#_CPPv4IDpEN5grunk13ActionDynamic14connect_inputsEvDpRK7FeatureI4ArgsE">ActionDynamic::connect_inputs (C++ function)</a>, <a href="code.html#_CPPv4N5grunk13ActionDynamic14connect_inputsERKNSt6vectorI14DynamicFeatureEE">[1]</a>
 </li>
         <li><a href="code.html#_CPPv4N5grunk13ActionDynamic15connect_resultsERK14DynamicFeature">ActionDynamic::connect_results (C++ function)</a>
@@ -261,6 +262,8 @@
         <li><a href="code.html#_CPPv4NK5grunk13ActionDynamic4evalEv">ActionDynamic::eval (C++ function)</a>
 </li>
         <li><a href="code.html#_CPPv4NK5grunk13ActionDynamic18initialize_resultsEv">ActionDynamic::initialize_results (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4NK5grunk13ActionDynamic4metaEv">ActionDynamic::meta (C++ function)</a>
 </li>
         <li><a href="code.html#_CPPv4NK5grunk13ActionDynamic9serializeEv">ActionDynamic::serialize (C++ function)</a>
 </li>
@@ -318,15 +321,23 @@
 </li>
         <li><a href="code.html#_CPPv4N5grunk11environment4evalERKNSt6stringE">environment::eval (C++ function)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="code.html#_CPPv4I0EN5grunk11environment3getE1TRKNSt6stringE">environment::get (C++ function)</a>, <a href="code.html#_CPPv4I0ENK5grunk11environment3getE1TRKNSt6stringE">[1]</a>
 </li>
         <li><a href="code.html#_CPPv4N5grunk11environment11get_featureERKNSt6stringE">environment::get_feature (C++ function)</a>, <a href="code.html#_CPPv4NK5grunk11environment11get_featureERKNSt6stringE">[1]</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="code.html#_CPPv4N5grunk11environmentixERKNSt6stringE">environment::operator[] (C++ function)</a>, <a href="code.html#_CPPv4NK5grunk11environmentixERKNSt6stringE">[1]</a>
 </li>
         <li><a href="code.html#_CPPv4N5grunk11environment12tag_featuresEv">environment::tag_features (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4N5grunk19external_type_proxyE">external_type_proxy (C++ class)</a>
+</li>
+        <li><a href="code.html#_CPPv4N5grunk19external_type_proxy19add_member_functionERKNSt6stringENSt6vectorI9ParameterEE">external_type_proxy::add_member_function (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4N5grunk19external_type_proxy20add_member_functionsERKNSt6vectorINSt6stringEEE">external_type_proxy::add_member_functions (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4N5grunk19external_type_proxy19external_type_proxyERKNSt6stringEP9lua_StateN3sol18protected_functionEN3sol5tableEN3sol6objectE">external_type_proxy::external_type_proxy (C++ function)</a>
 </li>
     </ul></td>
   </tr></table>
@@ -352,15 +363,15 @@
 </li>
         <li><a href="code.html#_CPPv4N5grunk11FeatureBaseeqERK7Derived">FeatureBase::operator== (C++ function)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="code.html#_CPPv4N5grunk11FeatureBase7with_idERKNSt6stringE">FeatureBase::with_id (C++ function)</a>
 </li>
         <li><a href="code.html#_CPPv4N5grunk13function_metaE">function_meta (C++ class)</a>
 </li>
         <li><a href="code.html#_CPPv4IDpENK5grunk13function_meta4callEN3sol25protected_function_resultEDpRR4Args">function_meta::call (C++ function)</a>
 </li>
-        <li><a href="code.html#_CPPv4N5grunk13function_meta13function_metaERKNSt6stringERKNSt8optionalINSt6vectorI9ParameterEEEERKN3sol8functionE">function_meta::function_meta (C++ function)</a>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="code.html#_CPPv4N5grunk13function_meta13function_metaERKNSt6stringERKNSt8optionalINSt6vectorI9ParameterEEEERKN3sol8functionENSt8optionalINSt10type_indexEEE">function_meta::function_meta (C++ function)</a>
 </li>
         <li><a href="code.html#_CPPv4NK5grunk13function_meta12get_functionEv">function_meta::get_function (C++ function)</a>
 </li>
@@ -372,6 +383,28 @@
 </li>
         <li><a href="code.html#_CPPv4NK5grunk13function_metaclEN3sol13variadic_argsE">function_meta::operator() (C++ function)</a>
 </li>
+        <li><a href="code.html#_CPPv4NK5grunk13function_meta20receiver_is_mutatingEv">function_meta::receiver_is_mutating (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4NK5grunk13function_meta18receiver_type_hintEv">function_meta::receiver_type_hint (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4NK5grunk13function_meta16return_type_hintEv">function_meta::return_type_hint (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4N5grunk13function_meta24set_receiver_is_mutatingEb">function_meta::set_receiver_is_mutating (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4N5grunk13function_meta22set_receiver_type_hintENSt10type_indexE">function_meta::set_receiver_type_hint (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4N5grunk13function_meta20set_return_type_hintENSt10type_indexE">function_meta::set_return_type_hint (C++ function)</a>
+</li>
+    </ul></td>
+  </tr></table>
+</section>
+
+<section id="G" class="genindex-section">
+  <h2>G</h2>
+  <table style="width: 100%" class="indextable genindextable"><tr>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="code.html#c.GRUNK_PLUGIN_EXPORT">GRUNK_PLUGIN_EXPORT (C macro)</a>
+</li>
     </ul></td>
   </tr></table>
 </section>
@@ -380,14 +413,16 @@
   <h2>I</h2>
   <table style="width: 100%" class="indextable genindextable"><tr>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="code.html#_CPPv49info_fn_t">info_fn_t (C++ type)</a>
+</li>
         <li><a href="code.html#_CPPv4N5grunk8io_errorE">io_error (C++ class)</a>
 </li>
         <li><a href="code.html#_CPPv4NK5grunk8io_error11get_messageEv">io_error::get_message (C++ function)</a>
 </li>
-        <li><a href="code.html#_CPPv4N5grunk8io_error8io_errorERKNSt6stringE">io_error::io_error (C++ function)</a>
-</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="code.html#_CPPv4N5grunk8io_error8io_errorERKNSt6stringE">io_error::io_error (C++ function)</a>
+</li>
         <li><a href="code.html#_CPPv4NK5grunk8io_error4whatEv">io_error::what (C++ function)</a>
 </li>
         <li><a href="code.html#_CPPv4I0E12is_feature_v">is_feature_v (C++ member)</a>
@@ -446,8 +481,6 @@
 </li>
         <li><a href="code.html#_CPPv4IDpEN5grunk16ParallelExecutor16ParallelExecutorE6size_tDpRK7FeatureI1TE">ParallelExecutor::ParallelExecutor (C++ function)</a>, <a href="code.html#_CPPv4IDpEN5grunk16ParallelExecutor16ParallelExecutorEDpRK7FeatureI1TE">[1]</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="code.html#_CPPv4N5grunk16ParallelExecutor5resetEv">ParallelExecutor::reset (C++ function)</a>
 </li>
         <li><a href="code.html#_CPPv4N5grunk16ParallelExecutor3runEv">ParallelExecutor::run (C++ function)</a>
@@ -457,6 +490,30 @@
         <li><a href="code.html#_CPPv4N5grunk9Parameter18is_const_referenceE">Parameter::is_const_reference (C++ member)</a>
 </li>
         <li><a href="code.html#_CPPv4N5grunk9Parameter4nameE">Parameter::name (C++ member)</a>
+</li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="code.html#_CPPv4N5grunk16plugin_namespaceE">plugin_namespace (C++ class)</a>
+</li>
+        <li><a href="code.html#_CPPv4I0EN5grunk16plugin_namespace11modify_typeEDaRKNSt6stringE">plugin_namespace::modify_type (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4NK5grunk16plugin_namespacecvN3sol5tableEEv">plugin_namespace::operator sol::table (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4NK5grunk16plugin_namespaceixERKNSt6stringE">plugin_namespace::operator[] (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4NK5grunk16plugin_namespace9qualifierEv">plugin_namespace::qualifier (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4N5grunk16plugin_namespace22register_external_typeERKNSt6stringEN3sol18protected_functionEN3sol6objectE">plugin_namespace::register_external_type (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4I0EN5grunk16plugin_namespace17register_functionEvRKNSt6stringERR4FuncNSt6vectorI9ParameterEE">plugin_namespace::register_function (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4I0_N3sol15automagic_flagsEEN5grunk16plugin_namespace13register_typeEDaRKNSt6stringE">plugin_namespace::register_type (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4NK5grunk16plugin_namespace5tableEv">plugin_namespace::table (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4N5grunk16plugin_namespaceD0Ev">plugin_namespace::~plugin_namespace (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4N5grunk10PluginInfoE">PluginInfo (C++ struct)</a>
 </li>
     </ul></td>
   </tr></table>
@@ -470,15 +527,21 @@
 </li>
         <li><a href="code.html#_CPPv4NK5grunk6Recipe5cloneEv">Recipe::clone (C++ function)</a>
 </li>
+        <li><a href="code.html#_CPPv4NK5grunk6Recipe10get_outputERKNSt6stringE">Recipe::get_output (C++ function)</a>
+</li>
         <li><a href="code.html#_CPPv4N5grunk6Recipe10get_recipeERKNSt6stringE">Recipe::get_recipe (C++ function)</a>, <a href="code.html#_CPPv4NK5grunk6Recipe10get_recipeERKNSt6stringE">[1]</a>
 </li>
         <li><a href="code.html#_CPPv4N5grunk6Recipe20insert_module_scriptERKNSt6stringERKNSt6stringE">Recipe::insert_module_script (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4N5grunk6Recipe13insert_outputERKNSt6stringERKNSt6stringE">Recipe::insert_output (C++ function)</a>
 </li>
         <li><a href="code.html#_CPPv4N5grunk6Recipe13insert_recipeERKNSt6stringERR6Recipe">Recipe::insert_recipe (C++ function)</a>
 </li>
         <li><a href="code.html#_CPPv4N5grunk6Recipe14module_scriptsE">Recipe::module_scripts (C++ member)</a>
 </li>
         <li><a href="code.html#_CPPv4N5grunk6RecipeaSERK6Recipe">Recipe::operator= (C++ function)</a>, <a href="code.html#_CPPv4N5grunk6RecipeaSERR6Recipe">[1]</a>
+</li>
+        <li><a href="code.html#_CPPv4N5grunk6Recipe7outputsE">Recipe::outputs (C++ member)</a>
 </li>
         <li><a href="code.html#_CPPv4N5grunk6Recipe18populate_from_fileERKNSt6stringE">Recipe::populate_from_file (C++ function)</a>
 </li>
@@ -524,10 +587,10 @@
 </li>
         <li><a href="code.html#_CPPv4N5grunk12RecipeCallerixERKNSt6stringE">RecipeCaller::operator[] (C++ function)</a>
 </li>
-        <li><a href="code.html#_CPPv4N5grunk12RecipeCaller5ProxyE">RecipeCaller::Proxy (C++ struct)</a>
-</li>
     </ul></td>
     <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="code.html#_CPPv4N5grunk12RecipeCaller5ProxyE">RecipeCaller::Proxy (C++ struct)</a>
+</li>
         <li><a href="code.html#_CPPv4N5grunk12RecipeCaller5Proxy3keyE">RecipeCaller::Proxy::key (C++ member)</a>
 </li>
         <li><a href="code.html#_CPPv4N5grunk12RecipeCaller5Proxycv14DynamicFeatureEv">RecipeCaller::Proxy::operator DynamicFeature (C++ function)</a>
@@ -616,31 +679,53 @@
 </li>
         <li><a href="code.html#_CPPv4IDpENK5grunk5state6actionE14DynamicFeatureRK13function_metaDpRR4Args">state::action (C++ function)</a>, <a href="code.html#_CPPv4IDpENK5grunk5state6actionE14DynamicFeatureRKNSt6stringEDpRR4Args">[1]</a>
 </li>
+        <li><a href="code.html#_CPPv4N5grunk5state12begin_pluginERK10PluginInfo">state::begin_plugin (C++ function)</a>
+</li>
         <li><a href="code.html#_CPPv4N5grunk5state12clear_moduleERKNSt6stringE">state::clear_module (C++ function)</a>
 </li>
         <li><a href="code.html#_CPPv4NK5grunk5state10create_envEv">state::create_env (C++ function)</a>
 </li>
         <li><a href="code.html#_CPPv4I0ENK5grunk5state13create_objectEN5grunk6objectERK1T">state::create_object (C++ function)</a>
 </li>
-    </ul></td>
-    <td style="width: 33%; vertical-align: top;"><ul>
         <li><a href="code.html#_CPPv4NK5grunk5state21create_parametric_envEv">state::create_parametric_env (C++ function)</a>
 </li>
         <li><a href="code.html#_CPPv4NK5grunk5state13create_recipeEv">state::create_recipe (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4N5grunk5state25decorate_module_functionsEN3sol5tableERKNSt6stringE">state::decorate_module_functions (C++ function)</a>
 </li>
         <li><a href="code.html#_CPPv4N5grunk5state11deserializeERKNSt6stringE">state::deserialize (C++ function)</a>
 </li>
         <li><a href="code.html#_CPPv4I0ENK5grunk5state7featureE14DynamicFeatureRK1T">state::feature (C++ function)</a>, <a href="code.html#_CPPv4IDpENK5grunk5state7featureE14DynamicFeatureN3sol5tableEDpRR4Args">[1]</a>, <a href="code.html#_CPPv4IDpENK5grunk5state7featureE14DynamicFeatureRKNSt6stringEDpRR4Args">[2]</a>, <a href="code.html#_CPPv4N5grunk5state7featureERKNSt6stringE19default_construct_t">[3]</a>, <a href="code.html#_CPPv4NK5grunk5state7featureERKN5grunk6objectE">[4]</a>, <a href="code.html#_CPPv4NK5grunk5state7featureEv">[5]</a>
 </li>
+    </ul></td>
+    <td style="width: 33%; vertical-align: top;"><ul>
+        <li><a href="code.html#_CPPv4N5grunk5state13forget_pluginERKNSt6stringE">state::forget_plugin (C++ function)</a>
+</li>
         <li><a href="code.html#_CPPv4NK5grunk5state12get_functionERKNSt6stringE">state::get_function (C++ function)</a>
 </li>
         <li><a href="code.html#_CPPv4NK5grunk5state8get_typeERKNSt6stringE">state::get_type (C++ function)</a>
 </li>
+        <li><a href="code.html#_CPPv4N5grunk5state20load_compiled_pluginERK10PluginInfo13lua_CFunction">state::load_compiled_plugin (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4N5grunk5state20load_lua_plugin_fileERK10PluginInfoRKNSt10filesystem4pathE">state::load_lua_plugin_file (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4N5grunk5state22load_lua_plugin_scriptERK10PluginInfoRKNSt6stringE">state::load_lua_plugin_script (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4N5grunk5state11load_moduleERKNSt6stringE13lua_CFunctionb">state::load_module (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4I0EN5grunk5state11modify_typeEDaRKNSt6stringENSt8optionalIN3sol5tableEEERKNSt6stringE">state::modify_type (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4NK5grunk5state13name_occupiedERKNSt6stringE">state::name_occupied (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4NK5grunk5state7pluginsEv">state::plugins (C++ function)</a>
+</li>
         <li><a href="code.html#_CPPv4N5grunk5state4readERKNSt6stringE">state::read (C++ function)</a>
 </li>
-        <li><a href="code.html#_CPPv4I0EN5grunk5state17register_functionEvRKNSt6stringERR4FuncNSt6vectorI9ParameterEENSt8optionalIN3sol5tableEEE">state::register_function (C++ function)</a>
+        <li><a href="code.html#_CPPv4N5grunk5state22register_external_typeERKNSt6stringEN3sol18protected_functionENSt8optionalIN3sol5tableEEEN3sol6objectE">state::register_external_type (C++ function)</a>
 </li>
-        <li><a href="code.html#_CPPv4I0EN5grunk5state13register_typeEDaRKNSt6stringENSt8optionalIN3sol5tableEEE">state::register_type (C++ function)</a>
+        <li><a href="code.html#_CPPv4I0EN5grunk5state17register_functionEvRKNSt6stringERR4FuncNSt6vectorI9ParameterEENSt8optionalIN3sol5tableEEERKNSt6stringE">state::register_function (C++ function)</a>
+</li>
+        <li><a href="code.html#_CPPv4I0_N3sol15automagic_flagsEEN5grunk5state13register_typeEDaRKNSt6stringENSt8optionalIN3sol5tableEEERKNSt6stringE">state::register_type (C++ function)</a>
 </li>
         <li><a href="code.html#_CPPv4N5grunk5state15run_module_fileERKNSt6stringERKNSt6stringE">state::run_module_file (C++ function)</a>
 </li>
