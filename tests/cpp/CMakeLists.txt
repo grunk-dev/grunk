@@ -59,7 +59,7 @@ if (GRUNK_WITH_RECIPE)
 endif()
 
 if (GRUNK_WITH_PLUGIN)
-    list(APPEND TESTSOURCES plugin_loader.cpp)
+    list(APPEND TESTSOURCES plugin_loader.cpp plugin_registry.cpp)
 
     # A real shared library for plugin_loader.cpp to dlopen via grunk::plugin::load_native
     # - every other plugin test uses an in-process function/lua_CFunction stand-in instead
@@ -84,6 +84,32 @@ if (GRUNK_WITH_PLUGIN)
     add_library(plugin_native_fixture_nonstd_throw SHARED plugin_native_fixture_nonstd_throw.cpp)
     target_link_libraries(plugin_native_fixture_nonstd_throw PRIVATE grunk::plugin)
 
+    # A fourth fixture: the plain fixture's source, built with a deliberately wrong
+    # GRUNK_PLUGIN_ABI fingerprint (see grunk/plugin/loader.hpp), so
+    # plugin_registry.cpp can verify load_native refuses it before registering anything.
+    add_library(plugin_native_fixture_bad_abi SHARED plugin_native_fixture.cpp)
+    target_link_libraries(plugin_native_fixture_bad_abi PRIVATE grunk::plugin)
+    target_compile_definitions(plugin_native_fixture_bad_abi PRIVATE GRUNK_PLUGIN_ABI="grunk-0.0-not-this-grunk")
+
+    # The build-tree manifest grunk_add_plugin_manifest() writes for the plain
+    # fixture - plugin_registry.cpp loads the fixture by name through it, which also
+    # checks the CMake helper's own output. Inside grunk's own build the helper is not
+    # yet available via find_package(grunk), so include it from the source tree.
+    if (NOT COMMAND grunk_add_plugin_manifest)
+        include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/grunkPluginManifest.cmake)
+    endif()
+    set(GRUNK_TEST_MANIFEST_DIR "${CMAKE_CURRENT_BINARY_DIR}/grunk-plugins")
+    grunk_add_plugin_manifest(native_fixture
+        VERSION 1.0.0
+        TARGET plugin_native_fixture
+        BUILD_DIR "${GRUNK_TEST_MANIFEST_DIR}"
+        NO_INSTALL
+    )
+    get_property(_grunk_tests_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+    if (_grunk_tests_multi_config)
+        set(GRUNK_TEST_MANIFEST_DIR "${GRUNK_TEST_MANIFEST_DIR}/$<CONFIG>")
+    endif()
+
     # Windows only - see the identical, more detailed comment on runUnitTests' own
     # copy step below. These three are loaded via grunk::plugin::load_native from an
     # *absolute path* ($<TARGET_FILE:...>, baked in as a compile definition below),
@@ -93,7 +119,7 @@ if (GRUNK_WITH_PLUGIN)
     # directory as runUnitTests.exe by CMake's own default per-CMakeLists.txt output
     # layout, but relying on that implicitly here would be fragile).
     if (WIN32)
-        foreach(_fixture plugin_native_fixture plugin_native_fixture_failing plugin_native_fixture_nonstd_throw)
+        foreach(_fixture plugin_native_fixture plugin_native_fixture_failing plugin_native_fixture_nonstd_throw plugin_native_fixture_bad_abi)
             add_custom_command(TARGET ${_fixture} POST_BUILD
                 COMMAND ${CMAKE_COMMAND} -E copy_if_different
                     $<TARGET_RUNTIME_DLLS:${_fixture}>
@@ -133,7 +159,9 @@ if (GRUNK_WITH_PLUGIN)
         NATIVE_FIXTURE_SO_PATH="$<TARGET_FILE:plugin_native_fixture>"
         FAILING_NATIVE_FIXTURE_SO_PATH="$<TARGET_FILE:plugin_native_fixture_failing>"
         NONSTD_THROW_FIXTURE_SO_PATH="$<TARGET_FILE:plugin_native_fixture_nonstd_throw>"
+        BAD_ABI_FIXTURE_SO_PATH="$<TARGET_FILE:plugin_native_fixture_bad_abi>"
+        NATIVE_FIXTURE_MANIFEST_DIR="${GRUNK_TEST_MANIFEST_DIR}"
     )
-    add_dependencies(runUnitTests plugin_native_fixture plugin_native_fixture_failing plugin_native_fixture_nonstd_throw)
+    add_dependencies(runUnitTests plugin_native_fixture plugin_native_fixture_failing plugin_native_fixture_nonstd_throw plugin_native_fixture_bad_abi)
 endif()
 

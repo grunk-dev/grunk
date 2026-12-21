@@ -5,6 +5,7 @@
 #pragma once
 
 #include "grunk/dynamic/state.hpp"
+#include "grunk/version.hpp"
 
 #include <exception>
 #include <filesystem>
@@ -31,6 +32,83 @@
 #else
 #define GRUNK_PLUGIN_EXPORT extern "C"
 #endif
+
+#define GRUNK_PLUGIN_DETAIL_STR2(x) #x
+#define GRUNK_PLUGIN_DETAIL_STR(x) GRUNK_PLUGIN_DETAIL_STR2(x)
+
+/**
+ * @brief GRUNK_PLUGIN_ABI_STDLIB names the C++ standard library (and its ABI-relevant
+ * mode) the including translation unit is compiled against - one component of
+ * GRUNK_PLUGIN_ABI below.
+ *
+ * @ingroup plugin
+ */
+#if defined(_LIBCPP_VERSION)
+#if defined(_LIBCPP_ABI_VERSION)
+#define GRUNK_PLUGIN_ABI_STDLIB "libc++-abi" GRUNK_PLUGIN_DETAIL_STR(_LIBCPP_ABI_VERSION)
+#else
+#define GRUNK_PLUGIN_ABI_STDLIB "libc++"
+#endif
+#elif defined(__GLIBCXX__)
+#if defined(_GLIBCXX_USE_CXX11_ABI)
+#define GRUNK_PLUGIN_ABI_STDLIB "libstdc++-cxx11abi" GRUNK_PLUGIN_DETAIL_STR(_GLIBCXX_USE_CXX11_ABI)
+#else
+#define GRUNK_PLUGIN_ABI_STDLIB "libstdc++"
+#endif
+#elif defined(_MSC_VER)
+// The debug and release MSVC runtimes (/MDd vs /MD) lay out standard containers
+// differently, so a plugin built in one mode cannot share them with a host built in the other.
+#if defined(_DEBUG)
+#define GRUNK_PLUGIN_ABI_STDLIB "msvc-debug"
+#else
+#define GRUNK_PLUGIN_ABI_STDLIB "msvc-release"
+#endif
+#else
+#define GRUNK_PLUGIN_ABI_STDLIB "unknown-stdlib"
+#endif
+
+#if defined(SOL_VERSION_STRING)
+#define GRUNK_PLUGIN_ABI_SOL SOL_VERSION_STRING
+#else
+#define GRUNK_PLUGIN_ABI_SOL "unknown"
+#endif
+
+/**
+ * @brief GRUNK_PLUGIN_ABI is the ABI fingerprint a native plugin and the host it is
+ * loaded into must share: grunk's major.minor version, the Lua version (LUA_VERSION_NUM),
+ * the sol2 version and the C++ standard library (see GRUNK_PLUGIN_ABI_STDLIB), e.g.
+ * "grunk-0.5;lua-504;sol2-3.5.0;libstdc++-cxx11abi1".
+ *
+ * GRUNK_PLUGIN_INFO exports the value the plugin itself was compiled with as
+ * `grunk_plugin_abi()`, and load_native compares it with abi() - the value grunk's own
+ * grunk_plugin library was compiled with - before calling any other entry point of the
+ * plugin. A mismatch would otherwise be silent undefined behavior (see register_fn_t).
+ * This is a safety net on top of a package manager's own version pins, not a
+ * replacement for them: it cannot see every ABI-relevant difference (e.g. two grunk
+ * commits sharing one version number, or two builds of a plugin's own dependencies).
+ *
+ * Defined only if not already defined, so tests can build a deliberately mismatching
+ * fixture.
+ *
+ * @ingroup plugin
+ */
+#ifndef GRUNK_PLUGIN_ABI
+#define GRUNK_PLUGIN_ABI \
+    "grunk-" GRUNK_PLUGIN_DETAIL_STR(grunk_VERSION_MAJOR) "." GRUNK_PLUGIN_DETAIL_STR(grunk_VERSION_MINOR) \
+    ";lua-" GRUNK_PLUGIN_DETAIL_STR(LUA_VERSION_NUM) \
+    ";sol2-" GRUNK_PLUGIN_ABI_SOL \
+    ";" GRUNK_PLUGIN_ABI_STDLIB
+#endif
+
+/**
+ * @brief Defines a plugin's `grunk_plugin_abi` entry point, returning the
+ * GRUNK_PLUGIN_ABI fingerprint the plugin was compiled with. Part of GRUNK_PLUGIN_INFO -
+ * a plugin never needs to use this directly. Returns a plain `char const*`, so unlike
+ * grunk_plugin_info it is safe to call even if the plugin's C++ ABI does not match the
+ * host's, which is exactly when it matters.
+ */
+#define GRUNK_PLUGIN_ABI_ENTRY_POINT \
+    GRUNK_PLUGIN_EXPORT char const* grunk_plugin_abi() { return GRUNK_PLUGIN_ABI; }
 
 namespace grunk::plugin {
 
@@ -142,7 +220,8 @@ using register_fn_t = char const* (*)(state&, PluginInfo const&);
     __pragma(warning(push)) \
     __pragma(warning(disable : 4190)) \
     GRUNK_PLUGIN_EXPORT grunk::PluginInfo grunk_plugin_info() { return grunk::PluginInfo{name, version}; } \
-    __pragma(warning(pop))
+    __pragma(warning(pop)) \
+    GRUNK_PLUGIN_ABI_ENTRY_POINT
 #elif defined(__clang__)
 // Clang's equivalent of MSVC's C4190 above - same "real in general, not a bug
 // here" reasoning (see this macro's own doc comment). GCC has no equivalent
@@ -151,10 +230,12 @@ using register_fn_t = char const* (*)(state&, PluginInfo const&);
     _Pragma("clang diagnostic push") \
     _Pragma("clang diagnostic ignored \"-Wreturn-type-c-linkage\"") \
     GRUNK_PLUGIN_EXPORT grunk::PluginInfo grunk_plugin_info() { return grunk::PluginInfo{name, version}; } \
-    _Pragma("clang diagnostic pop")
+    _Pragma("clang diagnostic pop") \
+    GRUNK_PLUGIN_ABI_ENTRY_POINT
 #else
 #define GRUNK_PLUGIN_INFO(name, version) \
-    GRUNK_PLUGIN_EXPORT grunk::PluginInfo grunk_plugin_info() { return grunk::PluginInfo{name, version}; }
+    GRUNK_PLUGIN_EXPORT grunk::PluginInfo grunk_plugin_info() { return grunk::PluginInfo{name, version}; } \
+    GRUNK_PLUGIN_ABI_ENTRY_POINT
 #endif
 
 /**
@@ -213,11 +294,30 @@ using register_fn_t = char const* (*)(state&, PluginInfo const&);
  * returns, so unloading the library underneath either case would be unsafe (this
  * leaks the library's mapping on a failed load, in exchange for that safety).
  *
+ * Before calling either entry point, load_native compares the plugin's own
+ * `grunk_plugin_abi()` fingerprint (exported by GRUNK_PLUGIN_INFO) with abi() and
+ * refuses a mismatch - closing the library again, since nothing has touched @p state
+ * yet. A plugin that does not export `grunk_plugin_abi` (one built before the
+ * fingerprint existed, or one defining `grunk_plugin_info` by hand) is loaded without
+ * this check.
+ *
+ * On Windows, a library given by an absolute path is loaded with
+ * LOAD_WITH_ALTERED_SEARCH_PATH, so the DLLs it depends on are looked up in its own
+ * directory first (e.g. a conda environment's Library/bin, next to OCCT's DLLs) rather
+ * than in the host executable's directory.
+ *
  * @param state the state to register the plugin's types/functions into
  * @param path path to the plugin's shared library
  * @return the PluginInfo the plugin reported via `grunk_plugin_info()`
  */
 PluginInfo load_native(state& state, std::filesystem::path const& path);
+
+/**
+ * @brief abi returns the GRUNK_PLUGIN_ABI fingerprint grunk's own grunk_plugin library
+ * was compiled with - the value load_native requires a plugin's own
+ * `grunk_plugin_abi()` to match.
+ */
+char const* abi();
 
 /**
  * @brief load_script starts a "pure Lua" plugin from a file on disk - a thin

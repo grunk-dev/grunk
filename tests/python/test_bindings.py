@@ -541,6 +541,86 @@ def test_native_plugin_load():
     assert pytest.approx(fx.value().as_float()) == 6.0
 
 
+@pytest.fixture
+def plugin_dirs(tmp_path, monkeypatch):
+    """An empty own-installation plugin directory and no GRUNK_PLUGIN_PATH, so the
+    plugins actually installed in this environment never interfere; restored after."""
+    own = tmp_path / "own"
+    own.mkdir()
+    monkeypatch.delenv("GRUNK_PLUGIN_PATH", raising=False)
+    previous = grunk.plugin.plugin_dir()
+    grunk.plugin.set_plugin_dir(own)
+    yield own
+    grunk.plugin.set_plugin_dir(previous)
+
+
+def _write_native_fixture_manifest(directory, extra=""):
+    library = os.path.abspath(NATIVE_FIXTURE_SO_PATH).replace(os.sep, "/")
+    (directory / "native_fixture.yml").write_text(
+        f"name: native_fixture\nversion: 1.0.0\nkind: native\nlibrary: '{library}'\n{extra}"
+    )
+
+
+def test_plugin_dir_defaults_to_this_environment():
+    expected = grunk._environment_plugin_dir()
+    assert os.path.normpath(str(grunk.plugin.plugin_dir())) == os.path.normpath(expected)
+    assert grunk.plugin.search_dirs()[0] == grunk.plugin.plugin_dir()
+
+
+def test_plugin_find_missing(plugin_dirs):
+    with pytest.raises(RuntimeError, match="no plugin \"absent\" is installed"):
+        grunk.plugin.find("absent")
+
+
+@pytest.mark.skipif(
+    not os.path.exists(NATIVE_FIXTURE_SO_PATH),
+    reason="requires the GRUNK_TESTS C++ fixture build (build/tests/cpp/libplugin_native_fixture.so)",
+)
+def test_plugin_load_by_name_with_lua_dependency(plugin_dirs):
+    (plugin_dirs / "helpers.lua").write_text("function scale(x) return 10 * x end\n")
+    (plugin_dirs / "helpers.yml").write_text("name: helpers\nversion: 0.1.0\nkind: lua\nscript: helpers.lua\n")
+    _write_native_fixture_manifest(plugin_dirs, "depends: [helpers]\n")
+
+    manifest = grunk.plugin.find("native_fixture")
+    assert manifest.kind == "native"
+    assert manifest.depends == ["helpers"]
+    assert [m.name for m in grunk.plugin.available()] == ["helpers", "native_fixture"]
+
+    grnk = grunk.state()
+    info = grunk.plugin.load(grnk, "native_fixture")
+    assert info.name == "native_fixture"
+    assert [p.name for p in grnk.plugins()] == ["helpers", "native_fixture"]
+
+    penv = grnk.create_parametric_env()
+    penv.eval("x = helpers.scale(native_fixture.twice(native_fixture.FixtureType.new(grunk.feature(3.))))")
+    assert pytest.approx(penv.get_feature("x").value().as_float()) == 60.0
+
+
+@pytest.mark.skipif(
+    not os.path.exists(NATIVE_FIXTURE_SO_PATH),
+    reason="requires the GRUNK_TESTS C++ fixture build (build/tests/cpp/libplugin_native_fixture.so)",
+)
+def test_plugin_autoload_from_recipe_uses(plugin_dirs):
+    writer = grunk.state()
+    grunk.plugin.load_native(writer, NATIVE_FIXTURE_SO_PATH)
+    recipe = writer.create_recipe()
+    recipe["u"] = writer.feature(3.0).with_id("u")
+    recipe.eval("x = native_fixture.twice(native_fixture.FixtureType.new(u))")
+    recipe.tag()
+    yml = recipe.to_string()
+
+    _write_native_fixture_manifest(plugin_dirs)
+
+    reader = grunk.state()
+    with pytest.raises(Exception, match="not loaded"):
+        reader.create_recipe().populate_from_string(yml)
+
+    grunk.plugin.enable_autoload(reader)
+    loaded = reader.create_recipe()
+    loaded.populate_from_string(yml)
+    assert pytest.approx(loaded.get_feature("x").value().as_float()) == 6.0
+
+
 def test_recipe_module_reactive_invalidation():
 
     # use a local state so this module doesn't leak into other tests

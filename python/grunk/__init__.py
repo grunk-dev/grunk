@@ -18,12 +18,28 @@ depend on the compiled extension having been built successfully.
 """
 
 import importlib.metadata
+import os
+import sys
+
+
+def _environment_plugin_dir() -> str:
+    """The plugin-manifest directory of the environment this Python runs in:
+    `<prefix>/share/grunk/plugins`, or `<prefix>/Library/share/grunk/plugins` on
+    Windows (conda's layout for native packages there) - where a plugin's own
+    `cmake --install`/conda package puts its manifest (see grunk/plugin/registry.hpp).
+
+    grunk's C++ library derives this from its own location instead, which is wrong
+    for the copy bundled inside this package directory - hence the override below."""
+    base = os.path.join(sys.prefix, "Library") if os.name == "nt" else sys.prefix
+    return os.path.join(base, "share", "grunk", "plugins")
+
 
 try:
     from ._bindings import __doc__, __version__  # noqa: A004 - re-exporting the extension's own docstring/version is deliberate
     from ._bindings import __default_state__
     from ._bindings import plugin
     from ._bindings import *  # noqa: F403 - the extension's own public API, re-exported verbatim
+    plugin.set_plugin_dir(_environment_plugin_dir())
     _bindings_import_error: ImportError | None = None
 except ImportError as _exc:
     # Fall back to the installed distribution's own version metadata (no

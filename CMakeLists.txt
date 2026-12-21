@@ -124,7 +124,8 @@ if (GRUNK_WITH_DYNAMIC)
     find_package(Lua REQUIRED)
 endif()
 
-if (GRUNK_WITH_RECIPE)
+# grunk::recipe (YAML recipes) and grunk::plugin (YAML plugin manifests) both need it.
+if (GRUNK_WITH_RECIPE OR GRUNK_WITH_PLUGIN)
     find_package(yaml-cpp REQUIRED)
 endif()
 
@@ -188,5 +189,7 @@ configure_package_config_file(
 install(FILES
     "${CMAKE_CURRENT_BINARY_DIR}/grunkConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/grunkConfigVersion.cmake"
+    # grunk_add_plugin_manifest() for plugin projects - included by grunkConfig.cmake.
+    "${PROJECT_SOURCE_DIR}/cmake/grunkPluginManifest.cmake"
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/grunk
 )

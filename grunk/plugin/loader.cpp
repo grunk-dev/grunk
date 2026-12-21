@@ -55,12 +55,26 @@ native_handle open_library(std::filesystem::path const& path)
 {
     // LoadLibraryW (not the narrow LoadLibraryA) so a non-ASCII path round-trips
     // correctly - std::filesystem::path::wstring() already handles that conversion.
+    //
+    // For an absolute path, LOAD_WITH_ALTERED_SEARCH_PATH makes the plugin's own
+    // directory replace the host executable's directory at the start of the search
+    // for the DLLs the plugin depends on (PATH is still searched afterwards) - so a
+    // plugin installed next to its dependencies (conda's Library/bin) finds them
+    // without that directory being on PATH. The flag is undefined for relative paths.
+    if (path.is_absolute()) {
+        return LoadLibraryExW(path.wstring().c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+    }
     return LoadLibraryW(path.wstring().c_str());
 }
 
 void close_library(native_handle handle)
 {
     FreeLibrary(handle);
+}
+
+void* find_symbol_optional(native_handle handle, char const* symbol)
+{
+    return reinterpret_cast<void*>(GetProcAddress(handle, symbol));
 }
 
 void* find_symbol_checked(native_handle handle, char const* symbol, std::string const& path)
@@ -101,6 +115,13 @@ void close_library(native_handle handle)
     dlclose(handle);
 }
 
+void* find_symbol_optional(native_handle handle, char const* symbol)
+{
+    dlerror();
+    void* sym = dlsym(handle, symbol);
+    return dlerror() == nullptr ? sym : nullptr;
+}
+
 void* find_symbol_checked(native_handle handle, char const* symbol, std::string const& path)
 {
     dlerror(); // clear any prior error, per dlsym's own documented idiom for telling a
@@ -132,6 +153,19 @@ PluginInfo load_native(state& state, std::filesystem::path const& path)
     register_fn_t register_fn;
     PluginInfo info;
     try {
+        // Checked first, before calling any entry point that passes a C++ object
+        // across the boundary - grunk_plugin_abi only returns a C string, so it is
+        // safe to call even when the fingerprints differ (see GRUNK_PLUGIN_ABI).
+        if (void* abi_sym = find_symbol_optional(handle, "grunk_plugin_abi")) {
+            std::string const plugin_abi = reinterpret_cast<char const* (*)()>(abi_sym)();
+            if (plugin_abi != abi()) {
+                throw std::runtime_error(
+                    "grunk::plugin::load_native: \"" + path_str + "\" was built for an incompatible "
+                    "grunk ABI (plugin: \"" + plugin_abi + "\", this grunk: \"" + abi() + "\") - rebuild "
+                    "the plugin against this grunk, or install a matching build of it"
+                );
+            }
+        }
         info_fn = reinterpret_cast<info_fn_t>(find_symbol_checked(handle, "grunk_plugin_info", path_str));
         register_fn = reinterpret_cast<register_fn_t>(find_symbol_checked(handle, "grunk_plugin_register", path_str));
         // grunk_plugin_info() itself may throw (e.g. building its version string
@@ -206,6 +240,11 @@ PluginInfo load_native(state& state, std::filesystem::path const& path)
     }
 
     return info;
+}
+
+char const* abi()
+{
+    return GRUNK_PLUGIN_ABI;
 }
 
 sol::table load_script(state& state, PluginInfo const& info, std::filesystem::path const& path)

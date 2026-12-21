@@ -446,4 +446,44 @@ NB_MODULE(_bindings, m) {
         },
         "state"_a, "info"_a, "path"_a
     );
+
+    // Finding installed plugins by name through their manifests (grunk/plugin/
+    // registry.hpp). Unlike load_native/load_script, the loading functions here also
+    // have overloads without a state argument, for the module-level default state - the
+    // same convenience grunk.plugins()/grunk.load_lua_plugin_file() already offer.
+    nb::class_<grunk::plugin::Manifest>(plugin_module, "Manifest")
+        .def_ro("name", &grunk::plugin::Manifest::name)
+        .def_ro("version", &grunk::plugin::Manifest::version)
+        .def_ro("kind", &grunk::plugin::Manifest::kind)
+        .def_ro("path", &grunk::plugin::Manifest::path)
+        .def_ro("depends", &grunk::plugin::Manifest::depends)
+        .def_ro("manifest_file", &grunk::plugin::Manifest::manifest_file)
+        .def("__repr__", [](grunk::plugin::Manifest const& m) {
+            return "<grunk.plugin.Manifest " + m.name + " " + m.version + " (" + m.kind + ") from " +
+                m.manifest_file.string() + ">";
+        });
+    plugin_module.def("abi", &grunk::plugin::abi);
+    plugin_module.def("read_manifest", &grunk::plugin::read_manifest, "file"_a);
+    plugin_module.def("default_plugin_dir", &grunk::plugin::default_plugin_dir);
+    plugin_module.def("plugin_dir", &grunk::plugin::plugin_dir);
+    plugin_module.def("set_plugin_dir", &grunk::plugin::set_plugin_dir, "dir"_a);
+    plugin_module.def("search_dirs", &grunk::plugin::search_dirs);
+    plugin_module.def("available", &grunk::plugin::available);
+    plugin_module.def("find", &grunk::plugin::find, "name"_a);
+    plugin_module.def("load", &grunk::plugin::load, "state"_a, "name"_a);
+    plugin_module.def("load", [=](std::string const& name) {
+        return grunk::plugin::load(default_state(), name);
+    }, "name"_a);
+    plugin_module.def("load_manifest", &grunk::plugin::load_manifest, "state"_a, "file"_a);
+    plugin_module.def("load_manifest", [=](std::filesystem::path const& file) {
+        return grunk::plugin::load_manifest(default_state(), file);
+    }, "file"_a);
+    plugin_module.def("enable_autoload", &grunk::plugin::enable_autoload, "state"_a);
+    plugin_module.def("enable_autoload", [=]() {
+        grunk::plugin::enable_autoload(default_state());
+    });
+    plugin_module.def("disable_autoload", &grunk::plugin::disable_autoload, "state"_a);
+    plugin_module.def("disable_autoload", [=]() {
+        grunk::plugin::disable_autoload(default_state());
+    });
 }

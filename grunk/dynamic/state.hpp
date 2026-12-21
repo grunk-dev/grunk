@@ -581,6 +581,34 @@ public:
     }
 
     /**
+     * @brief set_plugin_resolver installs @p resolver as the function a recipe's
+     * `uses:` block calls for a plugin this state has not loaded yet, or removes it
+     * again if @p resolver is empty.
+     *
+     * The resolver receives the plugin's name and is expected to load it into this
+     * state, throwing if it cannot. Without a resolver (the default), a recipe naming
+     * a plugin that is not loaded is rejected - see Recipe::populate_from_node.
+     *
+     * This is only the hook: grunk::dynamic knows nothing about where plugins live.
+     * grunk::plugin::enable_autoload installs a resolver that finds plugins by name
+     * through their installed manifests (see grunk/plugin/registry.hpp).
+     *
+     * The resolver is stored in this state's own Lua VM (as `grunk.resolve_plugin`,
+     * which is how grunk::Recipe - holding only a lua_State - reaches it), so it must
+     * not outlive anything it captures by reference beyond this state.
+     */
+    inline void set_plugin_resolver(std::function<void(std::string const&)> resolver)
+    {
+        if (!resolver) {
+            lua["grunk"]["resolve_plugin"] = sol::lua_nil;
+            return;
+        }
+        lua["grunk"]["resolve_plugin"] = [resolver = std::move(resolver)](std::string const& name) {
+            resolver(name);
+        };
+    }
+
+    /**
      * @brief name_occupied reports whether @p name is currently in use in this state
      * at all - either as an already-loaded plugin (see plugins()) or as a plain
      * module/symbol already present in the original environment (e.g. one created via

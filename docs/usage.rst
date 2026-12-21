@@ -1114,6 +1114,68 @@ See :doc:`Writing Plugins<writing_plugins>` for how to actually author one of th
 - by hand, or, for a plain C++ plugin wrapping an existing library, generated from its own headers
 via ``grunk.codegen``.
 
+.. _loading-installed-plugins:
+
+Loading installed plugins by name
+----------------------------------
+
+An *installed* plugin also ships a small manifest, ``<name>.yml``, in
+``<prefix>/share/grunk/plugins`` (``<prefix>\Library\share\grunk\plugins`` in a conda
+environment on Windows). It names the plugin's kind, its library or script, and the other grunk
+plugins it depends on - see :ref:`Sharing Plugins<sharing-plugins>` for how a plugin installs one.
+With manifests in place, plugins are loaded by name instead of by path, of any kind, with their
+dependencies first:
+
+.. tabs::
+
+   .. code-tab:: cpp
+
+      #include <grunk/grunk.hpp>
+
+      grunk::state grunk;
+      grunk::plugin::load(grunk, "geoml");   // also loads "occt", if geoml's manifest depends on it
+
+      // or: load whatever a recipe's uses: block names, when the recipe is read
+      grunk::plugin::enable_autoload(grunk);
+      auto recipe = grunk.read("wing.grr.yml");
+
+   .. code-tab:: python
+
+      grnk = grunk.state()
+      grunk.plugin.load(grnk, "geoml")
+
+      grunk.plugin.enable_autoload(grnk)
+      recipe = grnk.read("wing.grr.yml")
+
+      # the module-level default state works too
+      grunk.plugin.load("geoml")
+
+Autoload resolves only the *name* in ``uses:``; the version stays informational, as described
+above. Which version of a plugin is installed is the package manager's decision, not the recipe's.
+
+**Where grunk looks.** Manifests are looked up in exactly one installation - the one grunk itself
+belongs to (``grunk::plugin::plugin_dir()``; in Python, the environment of the running
+interpreter) - plus the directories listed in the ``GRUNK_PLUGIN_PATH`` environment variable
+(``:``-separated, ``;`` on Windows), which is meant for plugin development, e.g. a plugin's own
+build tree. There is no ordered search over several environments in which the first match wins: a
+plugin from another environment is linked against *that* environment's libraries (e.g. a
+different OCCT build), which fails in ways that are hard to trace. A name found in more than one
+directory is therefore an error. ``grunk::plugin::load_manifest(state, file)`` pins one particular
+manifest when that is really intended.
+
+To use different builds or versions of the same plugin - e.g. a plain and an AD-enabled ``occt`` -
+keep them in separate environments and run each recipe in the environment it should use. Switching
+inside one running process is not possible: a native plugin is never unloaded, and two builds of
+the same native library (such as stock OCCT and adOCCT) cannot coexist in one process.
+
+``grunk plugin list`` and ``grunk plugin info <name>`` (the ``grunk`` command-line tool) show what
+is installed, where grunk looked, and which manifest a name resolves to.
+
+**ABI check.** A native plugin built with ``GRUNK_PLUGIN_INFO`` also exports the ABI fingerprint it
+was compiled with (grunk's major.minor version, the Lua and sol2 versions and the C++ standard
+library - ``grunk::plugin::abi()`` returns the host's). ``load_native`` refuses a plugin whose
+fingerprint differs, instead of letting it crash later.
+
 
 .. _grunk-recipes:
 

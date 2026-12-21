@@ -27,12 +27,16 @@ if (NOT TARGET Lua::Lua)
   find_dependency(Lua REQUIRED)
 endif()
 
-# recipe depends on yaml-cpp; ensure the consumer finds it as well
-if (TARGET grunk::recipe)
+# recipe and plugin depend on yaml-cpp; ensure the consumer finds it as well
+if (TARGET grunk::recipe OR TARGET grunk::plugin)
   if (NOT TARGET yaml-cpp::yaml-cpp)
     find_dependency(yaml-cpp REQUIRED)
   endif()
 endif()
+
+# grunk_add_plugin_manifest(): lets a plugin project install the manifest grunk::plugin::load
+# finds it by (see grunk/plugin/registry.hpp).
+include("${CMAKE_CURRENT_LIST_DIR}/grunkPluginManifest.cmake")
 
 # package version
 set(grunk_VERSION "@PACKAGE_VERSION@")
