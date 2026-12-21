@@ -9,6 +9,7 @@
 #include <nanobind/stl/unordered_map.h>
 #include <nanobind/stl/map.h>
 #include <nanobind/stl/vector.h>
+#include <nanobind/stl/pair.h>
 #include <nanobind/stl/filesystem.h>
 
 #include <grunk/grunk.hpp>
@@ -468,7 +469,18 @@ NB_MODULE(_bindings, m) {
     plugin_module.def("plugin_dir", &grunk::plugin::plugin_dir);
     plugin_module.def("set_plugin_dir", &grunk::plugin::set_plugin_dir, "dir"_a);
     plugin_module.def("search_dirs", &grunk::plugin::search_dirs);
-    plugin_module.def("available", &grunk::plugin::available);
+    nb::class_<grunk::plugin::ManifestError>(plugin_module, "ManifestError")
+        .def_ro("file", &grunk::plugin::ManifestError::file)
+        .def_ro("message", &grunk::plugin::ManifestError::message)
+        .def("__repr__", [](grunk::plugin::ManifestError const& e) {
+            return "<grunk.plugin.ManifestError " + e.file.string() + ": " + e.message + ">";
+        });
+    plugin_module.def("available", []() { return grunk::plugin::available(); });
+    plugin_module.def("available_with_errors", []() {
+        std::vector<grunk::plugin::ManifestError> errors;
+        auto manifests = grunk::plugin::available(&errors);
+        return std::make_pair(std::move(manifests), std::move(errors));
+    }, "Like available(), but also returns the manifests that could not be read.");
     plugin_module.def("find", &grunk::plugin::find, "name"_a);
     plugin_module.def("load", &grunk::plugin::load, "state"_a, "name"_a);
     plugin_module.def("load", [=](std::string const& name) {

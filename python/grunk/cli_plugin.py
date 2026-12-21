@@ -30,22 +30,20 @@ def _list(args: argparse.Namespace) -> int:
         print(f"  {directory}")
     print()
 
-    try:
-        manifests = plugin.available()
-    except RuntimeError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 1
+    manifests, errors = plugin.available_with_errors()
+    for error in errors:
+        print(f"error: skipped {error.file}: {error.message}", file=sys.stderr)
 
     if not manifests:
         print("No grunk plugins installed.")
-        return 0
+        return 1 if errors else 0
 
     counts = Counter(m.name for m in manifests)
     width = max(len(m.name) for m in manifests)
     for m in manifests:
         note = "  [DUPLICATE - cannot be loaded by name]" if counts[m.name] > 1 else ""
         print(f"{m.name:<{width}}  {m.version:<10} {m.kind:<6}  {m.manifest_file}{note}")
-    return 1 if any(c > 1 for c in counts.values()) else 0
+    return 1 if errors or any(c > 1 for c in counts.values()) else 0
 
 
 def _info(args: argparse.Namespace) -> int:

@@ -88,6 +88,43 @@ std::string required_string(YAML::Node const& node, char const* key, fs::path co
     return value.Scalar();
 }
 
+// A plugin name becomes a file name (find) and arrives from untrusted recipes
+// (autoload), so it must never be able to form a path: no separators, no "..", no
+// absolute or drive-qualified spelling. A letter or '_', then letters, digits, '_' or '-'.
+bool is_valid_name(std::string const& name)
+{
+    auto const alpha = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; };
+    auto const digit = [](char c) { return c >= '0' && c <= '9'; };
+    if (name.empty() || !alpha(name.front())) {
+        return false;
+    }
+    return std::all_of(name.begin(), name.end(), [&](char c) { return alpha(c) || digit(c) || c == '-'; });
+}
+
+// Absolute and lexically normal, without a trailing separator: "/a/b/" and "/a/b"
+// must compare equal.
+fs::path normalized_dir(fs::path const& dir)
+{
+    fs::path p = fs::absolute(dir).lexically_normal();
+    if (!p.has_filename() && p.has_relative_path()) {
+        p = p.parent_path();
+    }
+    return p;
+}
+
+// Same directory or file, also when spelled differently (symlinks, case on
+// case-insensitive file systems); falls back to comparing spellings if either does
+// not exist.
+bool same_location(fs::path const& a, fs::path const& b)
+{
+    if (a == b) {
+        return true;
+    }
+    std::error_code ec;
+    bool const equivalent = fs::equivalent(a, b, ec);
+    return !ec && equivalent;
+}
+
 fs::path resolve_relative_to(fs::path const& p, fs::path const& base_dir)
 {
     return (p.is_absolute() ? p : base_dir / p).lexically_normal();
@@ -187,6 +224,12 @@ Manifest read_manifest(fs::path const& file)
     fs::path const base_dir = m.manifest_file.parent_path();
 
     m.name = required_string(node, "name", file);
+    if (!is_valid_name(m.name)) {
+        throw std::runtime_error(
+            "grunk::plugin: manifest \"" + file.string() + "\" has invalid plugin name \"" + m.name +
+            "\" (expected a letter or '_', then letters, digits, '_' or '-')"
+        );
+    }
     if (m.name != file.stem().string()) {
         throw std::runtime_error(
             "grunk::plugin: manifest \"" + file.string() + "\" names plugin \"" + m.name +
@@ -225,7 +268,7 @@ fs::path default_plugin_dir()
     if (lib.empty()) {
         return {};
     }
-    return (lib.parent_path() / GRUNK_PLUGIN_DIR_RELATIVE).lexically_normal();
+    return normalized_dir(lib.parent_path() / GRUNK_PLUGIN_DIR_RELATIVE);
 }
 
 void set_plugin_dir(fs::path const& dir)
@@ -234,7 +277,7 @@ void set_plugin_dir(fs::path const& dir)
     if (dir.empty()) {
         plugin_dir_override().reset();
     } else {
-        plugin_dir_override() = fs::absolute(dir).lexically_normal();
+        plugin_dir_override() = normalized_dir(dir);
     }
 }
 
@@ -273,8 +316,11 @@ std::vector<fs::path> search_dirs()
             end = value.size();
         }
         if (end > start) {
-            fs::path dir = fs::absolute(fs::path(value.substr(start, end - start))).lexically_normal();
-            if (std::find(dirs.begin(), dirs.end(), dir) == dirs.end()) {
+            fs::path dir = normalized_dir(fs::path(value.substr(start, end - start)));
+            bool const seen = std::any_of(dirs.begin(), dirs.end(), [&](fs::path const& d) {
+                return same_location(d, dir);
+            });
+            if (!seen) {
                 dirs.push_back(std::move(dir));
             }
         }
@@ -283,7 +329,7 @@ std::vector<fs::path> search_dirs()
     return dirs;
 }
 
-std::vector<Manifest> available()
+std::vector<Manifest> available(std::vector<ManifestError>* errors)
 {
     std::vector<Manifest> manifests;
     for (fs::path const& dir : search_dirs()) {
@@ -293,13 +339,22 @@ std::vector<Manifest> available()
         }
         std::vector<fs::path> files;
         for (fs::directory_entry const& entry : fs::directory_iterator(dir, ec)) {
-            if (entry.is_regular_file(ec) && entry.path().extension() == ".yml") {
+            // A stem that cannot be a plugin name (wing.grr.yml, a CI config) is not a
+            // manifest - other YAML files may share a plugin's build tree.
+            if (entry.is_regular_file(ec) && entry.path().extension() == ".yml" &&
+                is_valid_name(entry.path().stem().string())) {
                 files.push_back(entry.path());
             }
         }
         std::sort(files.begin(), files.end());
         for (fs::path const& file : files) {
-            manifests.push_back(read_manifest(file));
+            try {
+                manifests.push_back(read_manifest(file));
+            } catch (std::exception const& e) {
+                if (errors) {
+                    errors->push_back(ManifestError{file, e.what()});
+                }
+            }
         }
     }
     return manifests;
@@ -307,12 +362,21 @@ std::vector<Manifest> available()
 
 Manifest find(std::string const& name)
 {
+    if (!is_valid_name(name)) {
+        throw std::runtime_error(
+            "grunk::plugin::find: \"" + name + "\" is not a valid plugin name (expected a letter or '_', "
+            "then letters, digits, '_' or '-')"
+        );
+    }
     std::vector<fs::path> const dirs = search_dirs();
     std::vector<fs::path> found;
     for (fs::path const& dir : dirs) {
         std::error_code ec;
         fs::path const file = dir / (name + ".yml");
-        if (fs::is_regular_file(file, ec)) {
+        bool const seen = std::any_of(found.begin(), found.end(), [&](fs::path const& f) {
+            return same_location(f, file);
+        });
+        if (!seen && fs::is_regular_file(file, ec)) {
             found.push_back(file);
         }
     }

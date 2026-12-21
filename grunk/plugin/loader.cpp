@@ -61,8 +61,11 @@ native_handle open_library(std::filesystem::path const& path)
     // for the DLLs the plugin depends on (PATH is still searched afterwards) - so a
     // plugin installed next to its dependencies (conda's Library/bin) finds them
     // without that directory being on PATH. The flag is undefined for relative paths.
+    // Backslashes are required: with forward slashes the altered search strategy is
+    // not reliably applied, and the plugin's dependencies are not found.
     if (path.is_absolute()) {
-        return LoadLibraryExW(path.wstring().c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+        std::filesystem::path const native = path.lexically_normal().make_preferred();
+        return LoadLibraryExW(native.wstring().c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
     }
     return LoadLibraryW(path.wstring().c_str());
 }

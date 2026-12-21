@@ -105,21 +105,35 @@ std::filesystem::path plugin_dir();
  */
 std::vector<std::filesystem::path> search_dirs();
 
+/// A `*.yml` file in a search directory that looks like a manifest but could not be read.
+struct ManifestError
+{
+    std::filesystem::path file;
+    std::string message;
+};
+
 /**
  * @brief available reads every manifest (`*.yml`) in search_dirs(), in that order.
  *
  * A name provided by more than one directory is listed once per directory - find
  * rejects such a name, but a listing should show where the duplicates are.
  *
- * @throws std::runtime_error if any manifest is malformed
+ * Search directories may hold other YAML files too (a plugin's build tree, recipes):
+ * a file whose stem is not a valid plugin name (e.g. `wing.grr.yml`) is skipped
+ * silently, and one that is a valid name but fails read_manifest is skipped and, if
+ * @p errors is given, reported there - one bad file never hides the others.
  */
-std::vector<Manifest> available();
+std::vector<Manifest> available(std::vector<ManifestError>* errors = nullptr);
 
 /**
  * @brief find returns the manifest of the plugin called @p name.
  *
- * @throws std::runtime_error if no directory in search_dirs() has a manifest for
- *         @p name, or more than one does
+ * A plugin name is a letter or `_`, followed by letters, digits, `_` or `-`; anything
+ * else (a path, `..`) is refused, so a recipe's `uses:` block can never point outside
+ * the search directories.
+ *
+ * @throws std::runtime_error if @p name is not a valid plugin name, if no directory
+ *         in search_dirs() has a manifest for @p name, or if more than one does
  */
 Manifest find(std::string const& name);
 

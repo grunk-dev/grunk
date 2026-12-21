@@ -214,6 +214,68 @@ TEST_F(PluginRegistry, find_rejects_a_name_provided_twice)
     EXPECT_TRUE(is_loaded(grunk, "native_fixture"));
 }
 
+// A name comes from a recipe's uses: block - it must never resolve outside the search
+// directories (fs::path's operator/ discards the directory for an absolute name).
+TEST_F(PluginRegistry, find_rejects_names_that_are_paths)
+{
+    write_file(root / "outside" / "x.yml", native_manifest("x", NATIVE_FIXTURE_SO_PATH));
+    for (std::string const name : {(root / "outside" / "x").string(), std::string("../outside/x"),
+                                   std::string("sub/x"), std::string("sub\\x"), std::string(".."),
+                                   std::string(""), std::string("C:x"), std::string("-x")}) {
+        try {
+            grunk::plugin::find(name);
+            FAIL() << "find accepted \"" << name << "\" as a plugin name";
+        } catch (std::runtime_error const& e) {
+            EXPECT_NE(std::string(e.what()).find("not a valid plugin name"), std::string::npos) << e.what();
+        }
+    }
+
+    write_file(own / "ok_name-2.yml", lua_manifest("ok_name-2", "x.lua"));
+    EXPECT_EQ(grunk::plugin::find("ok_name-2").name, "ok_name-2");
+}
+
+TEST_F(PluginRegistry, search_dirs_drop_respellings_of_the_same_directory)
+{
+    std::string const sep(1, fs::path::preferred_separator);
+    set_env("GRUNK_PLUGIN_PATH", own.string() + sep + path_separator + extra.string() + sep + sep +
+                                     path_separator + (extra / ".").string());
+    auto const dirs = grunk::plugin::search_dirs();
+    ASSERT_EQ(dirs.size(), 2u);
+    EXPECT_EQ(dirs[0], own);
+    EXPECT_EQ(dirs[1], extra);
+
+    write_file(own / "native_fixture.yml", native_manifest("native_fixture", NATIVE_FIXTURE_SO_PATH));
+    EXPECT_NO_THROW(grunk::plugin::find("native_fixture"));
+
+#if !defined(_WIN32)
+    // A symlink to an already searched directory is the same directory.
+    fs::create_directory_symlink(own, root / "own_link");
+    set_env("GRUNK_PLUGIN_PATH", (root / "own_link").string());
+    EXPECT_EQ(grunk::plugin::search_dirs().size(), 1u);
+    EXPECT_NO_THROW(grunk::plugin::find("native_fixture"));
+#endif
+}
+
+TEST_F(PluginRegistry, available_skips_unrelated_and_malformed_yaml)
+{
+    write_file(own / "good.yml", lua_manifest("good", "good.lua"));
+    write_file(own / "wing.grr.yml", "version: 1\nfeatures: {}\n");     // a recipe, not a manifest
+    write_file(own / "broken.yml", "name: broken\nversion: 1\n");        // a manifest without kind
+    write_file(extra / "also_good.yml", lua_manifest("also_good", "x.lua"));
+    set_env("GRUNK_PLUGIN_PATH", extra.string());
+
+    std::vector<grunk::plugin::ManifestError> errors;
+    auto const all = grunk::plugin::available(&errors);
+    ASSERT_EQ(all.size(), 2u);
+    EXPECT_EQ(all[0].name, "good");
+    EXPECT_EQ(all[1].name, "also_good");
+    ASSERT_EQ(errors.size(), 1u);
+    EXPECT_EQ(errors[0].file.filename(), "broken.yml");
+    EXPECT_NE(errors[0].message.find("kind"), std::string::npos) << errors[0].message;
+
+    EXPECT_EQ(grunk::plugin::available().size(), 2u);
+}
+
 TEST_F(PluginRegistry, read_manifest_resolves_paths_relative_to_itself)
 {
     write_file(own / "rel.yml", lua_manifest("rel", "scripts/rel.lua", "depends: [a, b]\n"));
