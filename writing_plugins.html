@@ -7,7 +7,7 @@
         <link rel="prefetch" href="_static/grunk_logo.png" as="image">
 
     <!-- Generated with Sphinx 7.3.7 and Furo 2025.12.19 -->
-        <title>Writing Plugins - grunk 0.5.0 documentation</title>
+        <title>Writing Plugins - grunk 0.6.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="index.html"><div class="brand">grunk 0.5.0 documentation</div></a>
+      <a href="index.html"><div class="brand">grunk 0.6.0 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="_static/grunk_logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">grunk 0.5.0 documentation</span>
+  <span class="sidebar-brand-text">grunk 0.6.0 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -247,7 +247,7 @@
 <section id="plain-c-plugin">
 <span id="id1"></span><h2>Plain C++ plugin<a class="headerlink" href="#plain-c-plugin" title="Link to this heading">¶</a></h2>
 <p>A plain C++ plugin is a shared library exporting two fixed entry points, so a generic loader
-(<code class="docutils literal notranslate"><span class="pre">grunk::plugin::load_native</span></code>) can find them without already knowing the plugin’s name:</p>
+(<code class="docutils literal notranslate"><span class="pre">grunk::plugin::load</span></code>, given the plugin’s manifest - see <a class="reference internal" href="#sharing-plugins"><span class="std std-ref">Sharing Plugins</span></a>) can find them without already knowing the plugin’s name:</p>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="c1">// my_plugin.cpp - built as its own shared library, e.g. my_plugin.so</span>
 <span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;grunk/grunk.hpp&gt;</span>
 <span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;grunk/plugin.hpp&gt;</span>
@@ -655,9 +655,42 @@ See <code class="docutils literal notranslate"><span class="pre">grunk-occt</spa
 </section>
 <section id="sharing-plugins">
 <span id="id2"></span><h2>Sharing Plugins<a class="headerlink" href="#sharing-plugins" title="Link to this heading">¶</a></h2>
-<p>Not yet implemented. Today, sharing a grunk plugin means sharing its source and build
-instructions. A package manager for distributing built grunk plugins, so a consumer
-doesn’t need a C++ toolchain at all, is planned future work.</p>
+<p>For grunk to find an installed plugin by name (see
+<a class="reference internal" href="usage.html#loading-installed-plugins"><span class="std std-ref">Using grunk plugins</span></a>), the plugin installs a
+manifest next to the other plugins’ manifests, in <code class="docutils literal notranslate"><span class="pre">${CMAKE_INSTALL_DATADIR}/grunk/plugins</span></code>:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">geoml</span><span class="w">           </span><span class="c1"># the file&#39;s own name is geoml.yml</span>
+<span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.1.0</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">native</span><span class="w">          </span><span class="c1"># native | lua</span>
+<span class="nt">library</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">../../../lib/libgeoml_plugin.so</span><span class="w">   </span><span class="c1"># kind: native - relative to this file</span>
+<span class="c1"># script: geoml_helpers.lua                # kind: lua    - relative to this file</span>
+<span class="nt">depends</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">occt</span><span class="p p-Indicator">]</span><span class="w">       </span><span class="c1"># optional: grunk plugins to load first</span>
+</pre></div>
+</div>
+<p>Paths are relative to the manifest itself, so an installed prefix stays relocatable. For a native
+plugin, <code class="docutils literal notranslate"><span class="pre">name</span></code> must be the name its <code class="docutils literal notranslate"><span class="pre">GRUNK_PLUGIN_INFO</span></code> reports.</p>
+<p>Don’t write this file by hand: after <code class="docutils literal notranslate"><span class="pre">find_package(grunk)</span></code>, the CMake function
+<code class="docutils literal notranslate"><span class="pre">grunk_add_plugin_manifest</span></code> generates and installs it.</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nb">find_package</span><span class="p">(</span><span class="s">grunk</span><span class="w"> </span><span class="s">REQUIRED</span><span class="w"> </span><span class="s">COMPONENTS</span><span class="w"> </span><span class="s">plugin</span><span class="p">)</span>
+
+<span class="nb">add_library</span><span class="p">(</span><span class="s">geoml_plugin</span><span class="w"> </span><span class="s">SHARED</span><span class="w"> </span><span class="s">geoml_plugin.cpp</span><span class="p">)</span>
+<span class="nb">target_link_libraries</span><span class="p">(</span><span class="s">geoml_plugin</span><span class="w"> </span><span class="s">PRIVATE</span><span class="w"> </span><span class="s">grunk::plugin</span><span class="p">)</span>
+<span class="nb">install</span><span class="p">(</span><span class="s">TARGETS</span><span class="w"> </span><span class="s">geoml_plugin</span>
+<span class="w">        </span><span class="s">LIBRARY</span><span class="w"> </span><span class="s">DESTINATION</span><span class="w"> </span><span class="o">${</span><span class="nv">CMAKE_INSTALL_LIBDIR</span><span class="o">}</span>
+<span class="w">        </span><span class="s">RUNTIME</span><span class="w"> </span><span class="s">DESTINATION</span><span class="w"> </span><span class="o">${</span><span class="nv">CMAKE_INSTALL_BINDIR</span><span class="o">}</span><span class="p">)</span>
+
+<span class="nb">grunk_add_plugin_manifest</span><span class="p">(</span><span class="s">geoml</span><span class="w"> </span><span class="s">VERSION</span><span class="w"> </span><span class="s">0.1.0</span><span class="w"> </span><span class="s">TARGET</span><span class="w"> </span><span class="s">geoml_plugin</span><span class="w"> </span><span class="s">DEPENDS</span><span class="w"> </span><span class="s">occt</span><span class="p">)</span>
+
+<span class="c"># a pure-Lua plugin: the script is installed next to its manifest</span>
+<span class="nb">grunk_add_plugin_manifest</span><span class="p">(</span><span class="s">geoml_helpers</span><span class="w"> </span><span class="s">VERSION</span><span class="w"> </span><span class="s">1.0.0</span><span class="w"> </span><span class="s">SCRIPT</span><span class="w"> </span><span class="s">lua/geoml_helpers.lua</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Besides the installed manifest, the function also writes one into the build tree
+(<code class="docutils literal notranslate"><span class="pre">${CMAKE_BINARY_DIR}/grunk-plugins</span></code> by default) that points at the freshly built library. Add
+that directory to <code class="docutils literal notranslate"><span class="pre">GRUNK_PLUGIN_PATH</span></code> to load the plugin by name without installing it. See
+<code class="docutils literal notranslate"><span class="pre">cmake/grunkPluginManifest.cmake</span></code> for all options.</p>
+<p>Distributing built plugins through a package manager, so a consumer needs no C++ toolchain at
+all, is not set up yet. The manifest is what such a package installs, so nothing in grunk itself
+has to change when it is.</p>
 </section>
 </section>
 
@@ -743,7 +776,7 @@ doesn’t need a C++ toolchain at all, is planned future work.</p>
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=1dd76d02"></script>
+</div><script src="_static/documentation_options.js?v=8fa8b3e9"></script>
     <script src="_static/doctools.js?v=9a2dae69"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

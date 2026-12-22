@@ -7,7 +7,7 @@
         <link rel="prefetch" href="_static/grunk_logo.png" as="image">
 
     <!-- Generated with Sphinx 7.3.7 and Furo 2025.12.19 -->
-        <title>C++ API - grunk 0.5.0 documentation</title>
+        <title>C++ API - grunk 0.6.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
@@ -162,7 +162,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="index.html"><div class="brand">grunk 0.5.0 documentation</div></a>
+      <a href="index.html"><div class="brand">grunk 0.6.0 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -186,7 +186,7 @@
     <img class="sidebar-logo" src="_static/grunk_logo.png" alt="Logo"/>
   </div>
   
-  <span class="sidebar-brand-text">grunk 0.5.0 documentation</span>
+  <span class="sidebar-brand-text">grunk 0.6.0 documentation</span>
   
 </a><form class="sidebar-search-container" method="get" action="search.html" role="search">
   <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
@@ -1079,7 +1079,7 @@ the <a class="reference internal" href="#grunk-plugin"><span class="std std-ref"
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>info</strong> – the plugin’s name and version </p></li>
-<li><p><strong>filename</strong> – path to a Lua file - taken as a std::filesystem::path (rather than a plain std::string) so a non-ASCII path is opened via its native (wide, on Windows) representation instead of being lossily narrowed first - see grunk::plugin::load_native’s open_library for the same concern on the native-plugin path. </p></li>
+<li><p><strong>filename</strong> – path to a Lua file - taken as a std::filesystem::path (rather than a plain std::string) so a non-ASCII path is opened via its native (wide, on Windows) representation instead of being lossily narrowed first - see grunk::plugin::detail::load_native’s open_library for the same concern on the native-plugin path. </p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -1095,17 +1095,26 @@ the <a class="reference internal" href="#grunk-plugin"><span class="std std-ref"
 </dd></dl>
 
 <dl class="cpp function">
+<dt class="sig sig-object cpp" id="_CPPv4N5grunk5state19set_plugin_resolverENSt8functionIFvRKNSt6stringEEEE">
+<span id="_CPPv3N5grunk5state19set_plugin_resolverENSt8functionIFvRKNSt6stringEEEE"></span><span id="_CPPv2N5grunk5state19set_plugin_resolverENSt8functionIFvRKNSt6stringEEEE"></span><span class="target" id="classgrunk_1_1state_1a6b1c2067e5ea52adffb119a5141533c3"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">set_plugin_resolver</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">function</span></span><span class="p"><span class="pre">&lt;</span></span><span class="kt"><span class="pre">void</span></span><span class="p"><span class="pre">(</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="w"> </span><span class="k"><span class="pre">const</span></span><span class="p"><span class="pre">&amp;</span></span><span class="p"><span class="pre">)</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="n sig-param"><span class="pre">resolver</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N5grunk5state19set_plugin_resolverENSt8functionIFvRKNSt6stringEEEE" title="Link to this definition">¶</a><br /></dt>
+<dd><p>set_plugin_resolver installs <code class="docutils literal notranslate"><span class="pre">resolver</span></code> as the function a recipe’s <code class="docutils literal notranslate"><span class="pre">uses:</span></code> block calls for a plugin this state has not loaded yet, or removes it again if <code class="docutils literal notranslate"><span class="pre">resolver</span></code> is empty. </p>
+<p>The resolver receives the plugin’s name and is expected to load it into this state, throwing if it cannot. Without a resolver (the default), a recipe naming a plugin that is not loaded is rejected - see Recipe::populate_from_node.</p>
+<p>This is only the hook: grunk::dynamic knows nothing about where plugins live. grunk::plugin::enable_autoload installs a resolver that finds plugins by name through their installed manifests (see grunk/plugin/registry.hpp).</p>
+<p>The resolver is stored in this state’s own Lua VM (as <code class="docutils literal notranslate"><span class="pre">grunk.resolve_plugin</span></code>, which is how <a class="reference internal" href="#classgrunk_1_1_recipe"><span class="std std-ref">grunk::Recipe</span></a> - holding only a lua_State - reaches it), so it must not outlive anything it captures by reference beyond this state. </p>
+</dd></dl>
+
+<dl class="cpp function">
 <dt class="sig sig-object cpp" id="_CPPv4NK5grunk5state13name_occupiedERKNSt6stringE">
 <span id="_CPPv3NK5grunk5state13name_occupiedERKNSt6stringE"></span><span id="_CPPv2NK5grunk5state13name_occupiedERKNSt6stringE"></span><span id="grunk::state::name_occupied__ssCRC"></span><span class="target" id="classgrunk_1_1state_1a15c154be118af2269bb8878c0b8f9da9"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">name_occupied</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="w"> </span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">name</span></span><span class="sig-paren">)</span><span class="w"> </span><span class="k"><span class="pre">const</span></span><a class="headerlink" href="#_CPPv4NK5grunk5state13name_occupiedERKNSt6stringE" title="Link to this definition">¶</a><br /></dt>
 <dd><p>name_occupied reports whether <code class="docutils literal notranslate"><span class="pre">name</span></code> is currently in use in this state at all - either as an already-loaded plugin (see <a class="reference internal" href="#classgrunk_1_1state_1a8b96f83282a3710423fc42c4faba9e2a"><span class="std std-ref">plugins()</span></a>) or as a plain module/symbol already present in the original environment (e.g. one created via run_module_script, or a directly registered type/function). </p>
-<p>grunk::plugin::load_native checks this (before invoking a plugin’s own registration entry point) to tell whether <em>anything</em> pre-existing already occupies the name it’s about to try loading - not just an existing plugin - so its own rollback on failure never mistakes an unrelated, pre-existing collision for something this call itself registered (see assert_plugin_name_free, which this backs the same two checks for). </p>
+<p>grunk::plugin::detail::load_native checks this (before invoking a plugin’s own registration entry point) to tell whether <em>anything</em> pre-existing already occupies the name it’s about to try loading - not just an existing plugin - so its own rollback on failure never mistakes an unrelated, pre-existing collision for something this call itself registered (see assert_plugin_name_free, which this backs the same two checks for). </p>
 </dd></dl>
 
 <dl class="cpp function">
 <dt class="sig sig-object cpp" id="_CPPv4N5grunk5state13forget_pluginERKNSt6stringE">
 <span id="_CPPv3N5grunk5state13forget_pluginERKNSt6stringE"></span><span id="_CPPv2N5grunk5state13forget_pluginERKNSt6stringE"></span><span id="grunk::state::forget_plugin__ssCR"></span><span class="target" id="classgrunk_1_1state_1ac97ec527df8a00f586662c659a70501e"></span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">forget_plugin</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="w"> </span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="p"><span class="pre">&amp;</span></span><span class="n sig-param"><span class="pre">name</span></span><span class="sig-paren">)</span><a class="headerlink" href="#_CPPv4N5grunk5state13forget_pluginERKNSt6stringE" title="Link to this definition">¶</a><br /></dt>
 <dd><p>forget_plugin removes a plugin’s identity from <a class="reference internal" href="#classgrunk_1_1state_1a8b96f83282a3710423fc42c4faba9e2a"><span class="std std-ref">plugins()</span></a> and the lua[“grunk”][“plugins”] table note_plugin populated, clears the namespace table (if any) it occupied in the original/decorated environments, clears its entry (if any) in Lua’s own module cache (LUA_LOADED_TABLE - see load_module/ load_compiled_plugin), and removes any C++ types registered under its namespace from the type registry (see register_type/modify_type) - so a forgotten plugin is fully gone, not just missing from <a class="reference internal" href="#classgrunk_1_1state_1a8b96f83282a3710423fc42c4faba9e2a"><span class="std std-ref">plugins()</span></a>. </p>
-<p>This is the low-level counterpart to note_plugin: grunk::plugin::load_native uses it to roll back a plugin’s recorded identity <em>and</em> whatever it managed to register before throwing partway through (so a half-registered plugin is never reported as loaded, and its partially-registered types/functions aren’t left reachable either - see load_native), load_lua_plugin_script uses it to roll back a script that failed partway through, and clear_module uses it to fully vacate a plugin’s name before a reload.</p>
+<p>This is the low-level counterpart to note_plugin: grunk::plugin::detail::load_native uses it to roll back a plugin’s recorded identity <em>and</em> whatever it managed to register before throwing partway through (so a half-registered plugin is never reported as loaded, and its partially-registered types/functions aren’t left reachable either - see load_native), load_lua_plugin_script uses it to roll back a script that failed partway through, and clear_module uses it to fully vacate a plugin’s name before a reload.</p>
 <p>Does nothing if <code class="docutils literal notranslate"><span class="pre">name</span></code> is not currently recorded as a loaded plugin.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1702,7 +1711,8 @@ to write parametric recipes as a mix of yaml and LUA code.</p>
 </section>
 <section id="grunk-plugin">
 <span id="id4"></span><h2><code class="docutils literal notranslate"><span class="pre">grunk::plugin</span></code><a class="headerlink" href="#grunk-plugin" title="Link to this heading">¶</a></h2>
-<p>This section documents <code class="docutils literal notranslate"><span class="pre">grunk::plugin</span></code>’s native-plugin loader: <code class="docutils literal notranslate"><span class="pre">grunk::plugin::load_native</span></code>,
+<p>This section documents <code class="docutils literal notranslate"><span class="pre">grunk::plugin</span></code>: finding and loading installed plugins by name through
+their manifests (<code class="docutils literal notranslate"><span class="pre">grunk::plugin::load</span></code>, <code class="docutils literal notranslate"><span class="pre">load_manifest</span></code>, <code class="docutils literal notranslate"><span class="pre">find</span></code>, <code class="docutils literal notranslate"><span class="pre">enable_autoload</span></code>, …),
 <code class="docutils literal notranslate"><span class="pre">grunk::plugin::load_script</span></code>, the fixed <code class="docutils literal notranslate"><span class="pre">grunk_plugin_info</span></code>/<code class="docutils literal notranslate"><span class="pre">grunk_plugin_register</span></code> ABI, and
 the <code class="docutils literal notranslate"><span class="pre">GRUNK_PLUGIN_EXPORT</span></code>/<code class="docutils literal notranslate"><span class="pre">GRUNK_PLUGIN_INFO</span></code>/<code class="docutils literal notranslate"><span class="pre">GRUNK_PLUGIN_REGISTER</span></code> macros a native plugin
 uses to define that ABI. The plugin-authoring entry points that live directly on
@@ -1751,6 +1761,71 @@ uses to define that ABI. The plugin-authoring entry points that live directly on
 <span class="target" id="group__plugin_1gad3cd9516d35ec6545d827051f8a7eb47"></span><span class="sig-name descname"><span class="n"><span class="pre">GRUNK_PLUGIN_EXPORT</span></span></span><a class="headerlink" href="#c.GRUNK_PLUGIN_EXPORT" title="Link to this definition">¶</a><br /></dt>
 <dd><p>Marks a native plugin’s two entry-point definitions (grunk_plugin_info, grunk_plugin_register - see below) for cross-platform symbol export. </p>
 <p>On Linux/macOS, <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;C&quot;</span></code> alone is enough - GCC/Clang export a shared library’s symbols by default. On Windows, a DLL exports nothing by default; a symbol needs either <code class="docutils literal notranslate"><span class="pre">__declspec(dllexport)</span></code> on its definition (what this macro adds) or the whole plugin project needs <code class="docutils literal notranslate"><span class="pre">CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS</span> <span class="pre">ON</span></code> (what grunk’s own top-level CMakeLists.txt sets for itself, but which a separate, third-party plugin project - e.g. examples/cpp/cad_autodiff’s geoml_plugin - would need to set too, not inherit). Prefixing both entry points with this macro instead means a plugin’s source is portable across all three platforms without either project needing to know which. </p>
+</dd></dl>
+
+<dl class="cpp macro">
+<dt class="sig sig-object cpp" id="c.GRUNK_PLUGIN_ABI_STDLIB">
+<span class="target" id="group__plugin_1ga67a34a273fbe8efd8228c5d9582c8b62"></span><span class="sig-name descname"><span class="n"><span class="pre">GRUNK_PLUGIN_ABI_STDLIB</span></span></span><a class="headerlink" href="#c.GRUNK_PLUGIN_ABI_STDLIB" title="Link to this definition">¶</a><br /></dt>
+<dd><p>GRUNK_PLUGIN_ABI_STDLIB names the C++ standard library (and its ABI-relevant mode) the including translation unit is compiled against - one component of GRUNK_PLUGIN_ABI below. </p>
+<p>Besides which library it is, this records the modes that change the layout of standard containers: libstdc++’s debug mode (_GLIBCXX_DEBUG) and, for the MSVC STL, the iterator debug level (_ITERATOR_DEBUG_LEVEL) together with the debug or release runtime (/MDd vs /MD, i.e. _DEBUG), which also differ in their heaps. </p>
+</dd></dl>
+
+<dl class="cpp macro">
+<dt class="sig sig-object cpp" id="c.GRUNK_PLUGIN_ABI_PARAMETRIC">
+<span class="target" id="group__plugin_1ga0ee7f9a6882cc6666ad5ab818a73be2c"></span><span class="sig-name descname"><span class="n"><span class="pre">GRUNK_PLUGIN_ABI_PARAMETRIC</span></span></span><a class="headerlink" href="#c.GRUNK_PLUGIN_ABI_PARAMETRIC" title="Link to this definition">¶</a><br /></dt>
+<dd><p>GRUNK_PLUGIN_ABI_PARAMETRIC is the major.minor version of the parametric library the including translation unit is compiled against - one component of GRUNK_PLUGIN_ABI below. parametric is header-only and defines no version macros of its own, so grunk’s CMake targets pass its version in: grunk’s own build from its find_package(parametric), and a consumer of an installed grunk from the parametric that grunkConfig.cmake finds for it (not the one grunk was built with). </p>
+</dd></dl>
+
+<dl class="cpp macro">
+<dt class="sig sig-object cpp" id="c.GRUNK_PLUGIN_ABI">
+<span class="target" id="group__plugin_1ga197f80754a65c334b14f628e7c9c2387"></span><span class="sig-name descname"><span class="n"><span class="pre">GRUNK_PLUGIN_ABI</span></span></span><a class="headerlink" href="#c.GRUNK_PLUGIN_ABI" title="Link to this definition">¶</a><br /></dt>
+<dd><p>GRUNK_PLUGIN_ABI is the ABI fingerprint a native plugin and the host it is loaded into must share: grunk’s major.minor version, parametric’s major.minor version (see GRUNK_PLUGIN_ABI_PARAMETRIC), the Lua version (LUA_VERSION_NUM), the sol2 version and the C++ standard library with its ABI-relevant modes (see GRUNK_PLUGIN_ABI_STDLIB), e.g. “grunk-0.5;parametric-0.3;lua-504;sol2-3.5.0;libstdc++-cxx11abi1”. </p>
+<p>GRUNK_PLUGIN_INFO exports the value the plugin itself was compiled with as <code class="docutils literal notranslate"><span class="pre">grunk_plugin_abi()</span></code>, and detail::load_native compares it with abi() - the value grunk’s own grunk_plugin library was compiled with - before calling any other entry point of the plugin. A mismatch would otherwise be silent undefined behavior (see register_fn_t).</p>
+<p>The compiler is deliberately not part of it: GCC and Clang share the Itanium C++ ABI, and MSVC and clang-cl the MSVC ABI, which has been stable since Visual Studio 2015 - the standard library decides the layout of the types crossing the plugin boundary. A plugin needing a newer libstdc++ than the host’s fails to load with a clear error of its own.</p>
+<p>This is a safety net on top of a package manager’s own version pins, not a replacement for them. Known gaps:<ul class="simple">
+<li><p>grunk’s headers (<a class="reference internal" href="#classgrunk_1_1state"><span class="std std-ref">grunk::state</span></a> is header-only) can change between commits sharing one major.minor version; only releases are kept apart, by the package pins.</p></li>
+<li><p>Lua’s own build configuration (luaconf.h, e.g. its number type, or Lua built as C++) and sol2’s configuration macros are not recorded - grunk’s CMake targets pass SOL_ALL_SAFETIES_ON on to every consumer, but a plugin built without them may differ.</p></li>
+<li><p>libc++’s debug and hardening modes are not recorded, only its ABI version.</p></li>
+<li><p>A plugin built without grunk’s CMake targets gets “unknown” for parametric, and is refused, unless it defines GRUNK_PARAMETRIC_VERSION_MAJOR/_MINOR itself.</p></li>
+<li><p>The versions of a plugin’s own dependencies (e.g. two OCCT builds) are not seen.</p></li>
+</ul>
+</p>
+<p>Defined only if not already defined, so tests can build a deliberately mismatching fixture. </p>
+</dd></dl>
+
+<dl class="cpp struct">
+<dt class="sig sig-object cpp" id="_CPPv4N5grunk6plugin8ManifestE">
+<span id="_CPPv3N5grunk6plugin8ManifestE"></span><span id="_CPPv2N5grunk6plugin8ManifestE"></span><span id="grunk::plugin::Manifest"></span><span class="target" id="structgrunk_1_1plugin_1_1_manifest"></span><span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">Manifest</span></span></span><a class="headerlink" href="#_CPPv4N5grunk6plugin8ManifestE" title="Link to this definition">¶</a><br /></dt>
+<dd><div class="docutils container">
+<em>#include &lt;registry.hpp&gt;</em></div>
+<p>The contents of one plugin manifest (see this file’s own documentation for the format). </p>
+<div class="breathe-sectiondef docutils container">
+<p class="breathe-sectiondef-title rubric" id="breathe-section-title-public-members">Public Members</p>
+<dl class="cpp var">
+<dt class="sig sig-object cpp" id="_CPPv4N5grunk6plugin8Manifest4kindE">
+<span id="_CPPv3N5grunk6plugin8Manifest4kindE"></span><span id="_CPPv2N5grunk6plugin8Manifest4kindE"></span><span id="grunk::plugin::Manifest::kind__ss"></span><span class="target" id="structgrunk_1_1plugin_1_1_manifest_1a28f72b83e19e10dcf95fd81913babe74"></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">kind</span></span></span><a class="headerlink" href="#_CPPv4N5grunk6plugin8Manifest4kindE" title="Link to this definition">¶</a><br /></dt>
+<dd><p>“native” or “lua” </p>
+</dd></dl>
+
+<dl class="cpp var">
+<dt class="sig sig-object cpp" id="_CPPv4N5grunk6plugin8Manifest4pathE">
+<span id="_CPPv3N5grunk6plugin8Manifest4pathE"></span><span id="_CPPv2N5grunk6plugin8Manifest4pathE"></span><span id="grunk::plugin::Manifest::path__std::filesystem::path"></span><span class="target" id="structgrunk_1_1plugin_1_1_manifest_1ad3987a2f269bb9134a71e9a32c163433"></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">filesystem</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">path</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">path</span></span></span><a class="headerlink" href="#_CPPv4N5grunk6plugin8Manifest4pathE" title="Link to this definition">¶</a><br /></dt>
+<dd><p>the native library (kind “native”) or Lua script (kind “lua”), resolved to an absolute path </p>
+</dd></dl>
+
+<dl class="cpp var">
+<dt class="sig sig-object cpp" id="_CPPv4N5grunk6plugin8Manifest7dependsE">
+<span id="_CPPv3N5grunk6plugin8Manifest7dependsE"></span><span id="_CPPv2N5grunk6plugin8Manifest7dependsE"></span><span id="grunk::plugin::Manifest::depends__std::vector:ss:"></span><span class="target" id="structgrunk_1_1plugin_1_1_manifest_1a81f939f96e3ff5a4ec7da3a5d8623a38"></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">vector</span></span><span class="p"><span class="pre">&lt;</span></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">string</span></span><span class="p"><span class="pre">&gt;</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">depends</span></span></span><a class="headerlink" href="#_CPPv4N5grunk6plugin8Manifest7dependsE" title="Link to this definition">¶</a><br /></dt>
+<dd><p>names of the grunk plugins to load before this one </p>
+</dd></dl>
+
+<dl class="cpp var">
+<dt class="sig sig-object cpp" id="_CPPv4N5grunk6plugin8Manifest13manifest_fileE">
+<span id="_CPPv3N5grunk6plugin8Manifest13manifest_fileE"></span><span id="_CPPv2N5grunk6plugin8Manifest13manifest_fileE"></span><span id="grunk::plugin::Manifest::manifest_file__std::filesystem::path"></span><span class="target" id="structgrunk_1_1plugin_1_1_manifest_1a1b7b3e0e83161f630d9f2ef8e9da7579"></span><span class="n"><span class="pre">std</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">filesystem</span></span><span class="p"><span class="pre">::</span></span><span class="n"><span class="pre">path</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">manifest_file</span></span></span><a class="headerlink" href="#_CPPv4N5grunk6plugin8Manifest13manifest_fileE" title="Link to this definition">¶</a><br /></dt>
+<dd><p>the manifest file itself </p>
+</dd></dl>
+
+</div>
 </dd></dl>
 
 </section>
@@ -3068,6 +3143,7 @@ This function splits the string <code class="docutils literal notranslate"><span
 <li><a class="reference internal" href="#_CPPv4N5grunk5state22load_lua_plugin_scriptERK10PluginInfoRKNSt6stringE"><code class="docutils literal notranslate"><span class="pre">load_lua_plugin_script()</span></code></a></li>
 <li><a class="reference internal" href="#_CPPv4N5grunk5state20load_lua_plugin_fileERK10PluginInfoRKNSt10filesystem4pathE"><code class="docutils literal notranslate"><span class="pre">load_lua_plugin_file()</span></code></a></li>
 <li><a class="reference internal" href="#_CPPv4NK5grunk5state7pluginsEv"><code class="docutils literal notranslate"><span class="pre">plugins()</span></code></a></li>
+<li><a class="reference internal" href="#_CPPv4N5grunk5state19set_plugin_resolverENSt8functionIFvRKNSt6stringEEEE"><code class="docutils literal notranslate"><span class="pre">set_plugin_resolver()</span></code></a></li>
 <li><a class="reference internal" href="#_CPPv4NK5grunk5state13name_occupiedERKNSt6stringE"><code class="docutils literal notranslate"><span class="pre">name_occupied()</span></code></a></li>
 <li><a class="reference internal" href="#_CPPv4N5grunk5state13forget_pluginERKNSt6stringE"><code class="docutils literal notranslate"><span class="pre">forget_plugin()</span></code></a></li>
 <li><a class="reference internal" href="#_CPPv4N5grunk5state22register_external_typeERKNSt6stringEN3sol18protected_functionENSt8optionalIN3sol5tableEEEN3sol6objectE"><code class="docutils literal notranslate"><span class="pre">register_external_type()</span></code></a></li>
@@ -3129,6 +3205,14 @@ This function splits the string <code class="docutils literal notranslate"><span
 <li><a class="reference internal" href="#grunk-plugin"><code class="docutils literal notranslate"><span class="pre">grunk::plugin</span></code></a><ul>
 <li><a class="reference internal" href="#_CPPv49info_fn_t"><code class="docutils literal notranslate"><span class="pre">info_fn_t</span></code></a></li>
 <li><a class="reference internal" href="#c.GRUNK_PLUGIN_EXPORT"><code class="docutils literal notranslate"><span class="pre">GRUNK_PLUGIN_EXPORT</span></code></a></li>
+<li><a class="reference internal" href="#c.GRUNK_PLUGIN_ABI_STDLIB"><code class="docutils literal notranslate"><span class="pre">GRUNK_PLUGIN_ABI_STDLIB</span></code></a></li>
+<li><a class="reference internal" href="#c.GRUNK_PLUGIN_ABI_PARAMETRIC"><code class="docutils literal notranslate"><span class="pre">GRUNK_PLUGIN_ABI_PARAMETRIC</span></code></a></li>
+<li><a class="reference internal" href="#c.GRUNK_PLUGIN_ABI"><code class="docutils literal notranslate"><span class="pre">GRUNK_PLUGIN_ABI</span></code></a></li>
+<li><a class="reference internal" href="#_CPPv4N5grunk6plugin8ManifestE"><code class="docutils literal notranslate"><span class="pre">grunk::plugin::Manifest</span></code></a></li>
+<li><a class="reference internal" href="#_CPPv4N5grunk6plugin8Manifest4kindE"><code class="docutils literal notranslate"><span class="pre">kind</span></code></a></li>
+<li><a class="reference internal" href="#_CPPv4N5grunk6plugin8Manifest4pathE"><code class="docutils literal notranslate"><span class="pre">path</span></code></a></li>
+<li><a class="reference internal" href="#_CPPv4N5grunk6plugin8Manifest7dependsE"><code class="docutils literal notranslate"><span class="pre">depends</span></code></a></li>
+<li><a class="reference internal" href="#_CPPv4N5grunk6plugin8Manifest13manifest_fileE"><code class="docutils literal notranslate"><span class="pre">manifest_file</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#advanced">Advanced</a><ul>
@@ -3254,7 +3338,7 @@ This function splits the string <code class="docutils literal notranslate"><span
       
     </aside>
   </div>
-</div><script src="_static/documentation_options.js?v=1dd76d02"></script>
+</div><script src="_static/documentation_options.js?v=8fa8b3e9"></script>
     <script src="_static/doctools.js?v=9a2dae69"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/scripts/furo.js?v=46bd48cc"></script>

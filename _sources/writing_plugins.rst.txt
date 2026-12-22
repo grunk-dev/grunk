@@ -15,7 +15,7 @@ Plain C++ plugin
 =================
 
 A plain C++ plugin is a shared library exporting two fixed entry points, so a generic loader
-(``grunk::plugin::load_native``) can find them without already knowing the plugin's name:
+(``grunk::plugin::load``, given the plugin's manifest - see :ref:`Sharing Plugins<sharing-plugins>`) can find them without already knowing the plugin's name:
 
 .. code-block:: cpp
 
@@ -444,6 +444,45 @@ See ``grunk-occt``'s own ``codegen/hooks.py`` in the `grunk-occt repository
 Sharing Plugins
 ==================
 
-Not yet implemented. Today, sharing a grunk plugin means sharing its source and build
-instructions. A package manager for distributing built grunk plugins, so a consumer
-doesn't need a C++ toolchain at all, is planned future work.
+For grunk to find an installed plugin by name (see
+:ref:`Using grunk plugins<loading-installed-plugins>`), the plugin installs a
+manifest next to the other plugins' manifests, in ``${CMAKE_INSTALL_DATADIR}/grunk/plugins``:
+
+.. code-block:: yaml
+
+   name: geoml           # the file's own name is geoml.yml
+   version: 0.1.0
+   kind: native          # native | lua
+   library: ../../../lib/libgeoml_plugin.so   # kind: native - relative to this file
+   # script: geoml_helpers.lua                # kind: lua    - relative to this file
+   depends: [occt]       # optional: grunk plugins to load first
+
+Paths are relative to the manifest itself, so an installed prefix stays relocatable. For a native
+plugin, ``name`` must be the name its ``GRUNK_PLUGIN_INFO`` reports.
+
+Don't write this file by hand: after ``find_package(grunk)``, the CMake function
+``grunk_add_plugin_manifest`` generates and installs it.
+
+.. code-block:: cmake
+
+   find_package(grunk REQUIRED COMPONENTS plugin)
+
+   add_library(geoml_plugin SHARED geoml_plugin.cpp)
+   target_link_libraries(geoml_plugin PRIVATE grunk::plugin)
+   install(TARGETS geoml_plugin
+           LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+           RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
+   grunk_add_plugin_manifest(geoml VERSION 0.1.0 TARGET geoml_plugin DEPENDS occt)
+
+   # a pure-Lua plugin: the script is installed next to its manifest
+   grunk_add_plugin_manifest(geoml_helpers VERSION 1.0.0 SCRIPT lua/geoml_helpers.lua)
+
+Besides the installed manifest, the function also writes one into the build tree
+(``${CMAKE_BINARY_DIR}/grunk-plugins`` by default) that points at the freshly built library. Add
+that directory to ``GRUNK_PLUGIN_PATH`` to load the plugin by name without installing it. See
+``cmake/grunkPluginManifest.cmake`` for all options.
+
+Distributing built plugins through a package manager, so a consumer needs no C++ toolchain at
+all, is not set up yet. The manifest is what such a package installs, so nothing in grunk itself
+has to change when it is.
