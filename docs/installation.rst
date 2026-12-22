@@ -143,6 +143,16 @@ or equivalently via pixi task
 
   pixi r install_python
 
+``grunk codegen``, which generates a plugin's registration code from C++ headers, needs
+libclang's Python bindings and PyYAML. They are an optional extra, so installing grunk to run
+recipes and load plugins does not pull them in:
+
+.. code-block:: console
+
+  pip install ".[codegen]"
+
+(``pixi r install_python`` installs the extra, since grunk's own tests need it.)
+
 Running unit tests
 ==================
 
