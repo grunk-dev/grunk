@@ -5,6 +5,58 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 
+# v0.6.0
+
+v0.6 makes grunk ready for packaging: plugins are installed and loaded by name, a plugin built for
+a different grunk is refused, and grunk itself can be built as a conda package.
+
+### Breaking changes
+
+ - Native plugins are loaded by name, through the manifest an installed plugin ships, instead of
+   by the path of their shared library: `grunk::plugin::load_native` moved to
+   `grunk::plugin::detail` and is no longer bound in Python. Use `grunk::plugin::load(state, name)`,
+   or `load_manifest(state, file)` for one particular manifest, e.g. in a plugin's build tree. A
+   plain Lua script can still be loaded by path (`load_script`) ([#323](https://github.com/grunk-dev/grunk/pull/323)).
+ - Native plugins must be rebuilt: `GRUNK_PLUGIN_INFO` now also exports the plugin's ABI fingerprint,
+   which is checked on loading (see below) ([#323](https://github.com/grunk-dev/grunk/pull/323)).
+ - `find_package(grunk <version>)` accepts only the same minor version (`SameMinorVersion`), the
+   boundary of the plugin ABI while grunk is 0.x ([#324](https://github.com/grunk-dev/grunk/pull/324)).
+ - libclang and PyYAML are no longer installed with grunk's Python package. They are only needed by
+   `grunk codegen` and are now the optional extra `grunk[codegen]`; a pixi workspace that uses
+   codegen through a grunk PyPI dependency needs `extras = ["codegen"]` ([#324](https://github.com/grunk-dev/grunk/pull/324)).
+
+### New features
+
+ - Plugin discovery: an installed plugin ships a manifest `<prefix>/share/grunk/plugins/<name>.yml`
+   (its kind, library or script, and the plugins it depends on). `grunk::plugin::load` /
+   `grunk.plugin.load` find a plugin by name and load its dependencies first. Plugins are looked
+   up only in the installation grunk itself belongs to, plus `GRUNK_PLUGIN_PATH` for development;
+   a name found twice is an error ([#323](https://github.com/grunk-dev/grunk/pull/323)).
+ - The CMake function `grunk_add_plugin_manifest()` (available after `find_package(grunk)`)
+   installs a plugin's manifest and writes one into its build tree ([#323](https://github.com/grunk-dev/grunk/pull/323)).
+ - `grunk::plugin::enable_autoload(state)` loads the plugins a recipe's `uses:` block names when the
+   recipe is read ([#323](https://github.com/grunk-dev/grunk/pull/323)).
+ - ABI check: a native plugin whose fingerprint (grunk and parametric major.minor, Lua and sol2
+   versions, C++ standard library and its debug mode) differs from grunk's is refused with a clear
+   error instead of crashing later ([#323](https://github.com/grunk-dev/grunk/pull/323)).
+ - New commands `grunk plugin list` and `grunk plugin info <name>` ([#323](https://github.com/grunk-dev/grunk/pull/323)).
+ - The CMake option `GRUNK_PYTHON_USE_INSTALLED` builds only the Python bindings, against an
+   installed grunk instead of bundling a copy of grunk's libraries. This is what a conda package of
+   the bindings needs, so a process has exactly one grunk ([#324](https://github.com/grunk-dev/grunk/pull/324)).
+ - The `grunk` command works without libclang; only `grunk codegen` needs it ([#324](https://github.com/grunk-dev/grunk/pull/324)).
+
+### Bug fixes
+
+ - The installed CMake package config reported its version as the literal text `grunk_VERSION`,
+   so `find_package(grunk <version>)` always failed ([#324](https://github.com/grunk-dev/grunk/pull/324)).
+ - The installed CMake package config contained absolute Lua paths of the machine grunk was built
+   on, which broke consumers elsewhere ([#324](https://github.com/grunk-dev/grunk/pull/324)).
+ - The installed CMake package config did not look for Taskflow when grunk was built with
+   `GRUNK_WITH_TASKFLOW=ON` ([#324](https://github.com/grunk-dev/grunk/pull/324)).
+ - On Windows, a plugin loaded by absolute path now finds the DLLs it depends on in its own
+   directory first ([#323](https://github.com/grunk-dev/grunk/pull/323)).
+
+
 # v0.5.0
 
 v0.5 is a rewrite of grunk. The core idea is unchanged, but the dynamic type system is now based on
