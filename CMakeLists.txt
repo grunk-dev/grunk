@@ -4,7 +4,7 @@
 
 cmake_minimum_required(VERSION 3.15)
 
-project(grunk VERSION 0.5.0)
+project(grunk VERSION 0.6.0)
 set(CMAKE_CXX_STANDARD 17)
 
 # grunk must be consumed as a pre-built dependency via find_package(grunk) - never vendored into
@@ -112,8 +112,8 @@ endif()
 
 # The conda package builds grunk's libraries once (libgrunk) and its Python bindings
 # separately (grunk) against them, so a process loading both the bindings and native
-# plugins has exactly one copy of each grunk library, the environment's own - see
-# recipe/recipe.yaml. Nothing else of this file applies to that build.
+# plugins has exactly one copy of each grunk library, the environment's own (see the
+# grunk recipe on conda-forge). Nothing else of this file applies to that build.
 if (GRUNK_PYTHON_USE_INSTALLED)
     if (NOT GRUNK_PYTHON)
         message(FATAL_ERROR "GRUNK_PYTHON_USE_INSTALLED=ON requires GRUNK_PYTHON=ON (or a scikit-build build)")

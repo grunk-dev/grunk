@@ -158,7 +158,7 @@ The parametric tree constructed above can be written to and read from a *grunk r
 
 ```yaml
 uses:
-  grunk: 0.5.0
+  grunk: 0.6.0
   # additionally used plugins here, if any
 parameters:
   a: 1
