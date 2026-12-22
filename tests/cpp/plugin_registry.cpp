@@ -138,7 +138,7 @@ TEST(PluginAbi, load_native_refuses_mismatched_fingerprint_before_registering)
 {
     grunk::state grunk;
     try {
-        grunk::plugin::load_native(grunk, BAD_ABI_FIXTURE_SO_PATH);
+        grunk::plugin::detail::load_native(grunk, BAD_ABI_FIXTURE_SO_PATH);
         FAIL() << "load_native accepted a plugin with a mismatched ABI fingerprint";
     } catch (std::runtime_error const& e) {
         std::string const message = e.what();
@@ -149,7 +149,7 @@ TEST(PluginAbi, load_native_refuses_mismatched_fingerprint_before_registering)
 
     // The matching build of the same plugin still loads into the same state - the
     // refused one never touched it.
-    EXPECT_NO_THROW(grunk::plugin::load_native(grunk, NATIVE_FIXTURE_SO_PATH));
+    EXPECT_NO_THROW(grunk::plugin::detail::load_native(grunk, NATIVE_FIXTURE_SO_PATH));
     EXPECT_TRUE(is_loaded(grunk, "native_fixture"));
 }
 
@@ -396,7 +396,7 @@ namespace {
 std::string recipe_using_native_fixture()
 {
     grunk::state writer;
-    grunk::plugin::load_native(writer, NATIVE_FIXTURE_SO_PATH);
+    grunk::plugin::detail::load_native(writer, NATIVE_FIXTURE_SO_PATH);
     auto u = writer.feature(3.).with_id("u");
     auto recipe = writer.create_recipe();
     recipe["u"] = u;

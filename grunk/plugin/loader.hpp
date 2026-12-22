@@ -80,7 +80,7 @@
  * "grunk-0.5;lua-504;sol2-3.5.0;libstdc++-cxx11abi1".
  *
  * GRUNK_PLUGIN_INFO exports the value the plugin itself was compiled with as
- * `grunk_plugin_abi()`, and load_native compares it with abi() - the value grunk's own
+ * `grunk_plugin_abi()`, and detail::load_native compares it with abi() - the value grunk's own
  * grunk_plugin library was compiled with - before calling any other entry point of the
  * plugin. A mismatch would otherwise be silent undefined behavior (see register_fn_t).
  * This is a safety net on top of a package manager's own version pins, not a
@@ -271,6 +271,8 @@ using register_fn_t = char const* (*)(state&, PluginInfo const&);
         } \
     }
 
+namespace detail {
+
 /**
  * @brief load_native loads a shared library at @p path (a `.so`/`.dylib` on
  * Linux/macOS, a `.dll` on Windows) and invokes its `grunk_plugin_info`/
@@ -306,24 +308,35 @@ using register_fn_t = char const* (*)(state&, PluginInfo const&);
  * directory first (e.g. a conda environment's Library/bin, next to OCCT's DLLs) rather
  * than in the host executable's directory.
  *
+ * Not part of the public API: native plugins are loaded by name, through their
+ * manifest - see grunk::plugin::load and grunk::plugin::load_manifest (registry.hpp),
+ * which also check the plugin's name and load its dependencies first. Loading a library
+ * by path skips both, and makes it easy to pick up a build from another environment
+ * (linked against different native libraries) by accident.
+ *
  * @param state the state to register the plugin's types/functions into
  * @param path path to the plugin's shared library
  * @return the PluginInfo the plugin reported via `grunk_plugin_info()`
  */
 PluginInfo load_native(state& state, std::filesystem::path const& path);
 
+} // namespace detail
+
 /**
  * @brief abi returns the GRUNK_PLUGIN_ABI fingerprint grunk's own grunk_plugin library
- * was compiled with - the value load_native requires a plugin's own
+ * was compiled with - the value detail::load_native requires a plugin's own
  * `grunk_plugin_abi()` to match.
  */
 char const* abi();
 
 /**
  * @brief load_script starts a "pure Lua" plugin from a file on disk - a thin
- * convenience wrapper over state::load_lua_plugin_file, provided here so all three
- * plugin kinds (native C++, compiled-Lua/SWIG, pure Lua) have an entry point in one
- * place, grunk::plugin.
+ * convenience wrapper over state::load_lua_plugin_file.
+ *
+ * Unlike native plugins, a Lua script may still be loaded by path: it links no native
+ * libraries, so it cannot pick up a mismatched build, and loading a quick local helper
+ * script should not require writing a manifest. An installed Lua plugin (one with a
+ * manifest) is loaded by name via grunk::plugin::load like any other.
  *
  * @param state the state to register the plugin's namespace into
  * @param info the plugin's name and version - a bare .lua file carries no identity

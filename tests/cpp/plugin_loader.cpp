@@ -15,7 +15,7 @@ TEST(PluginLoader, load_native_registers_plugin_from_shared_library)
 {
     grunk::state grunk;
 
-    grunk::PluginInfo info = grunk::plugin::load_native(grunk, NATIVE_FIXTURE_SO_PATH);
+    grunk::PluginInfo info = grunk::plugin::detail::load_native(grunk, NATIVE_FIXTURE_SO_PATH);
 
     EXPECT_EQ(info.name, "native_fixture");
     EXPECT_EQ(info.version, "1.0.0");
@@ -43,7 +43,7 @@ TEST(PluginLoader, load_native_registers_plugin_from_shared_library)
 TEST(PluginLoader, load_native_missing_file_throws)
 {
     grunk::state grunk;
-    EXPECT_THROW(grunk::plugin::load_native(grunk, "does_not_exist.so"), std::runtime_error);
+    EXPECT_THROW(grunk::plugin::detail::load_native(grunk, "does_not_exist.so"), std::runtime_error);
 }
 
 // FAILING_NATIVE_FIXTURE_SO_PATH is set by CMakeLists.txt to the built path of the
@@ -54,7 +54,7 @@ TEST(PluginLoader, load_native_rolls_back_failed_registration)
 {
     grunk::state grunk;
 
-    EXPECT_THROW(grunk::plugin::load_native(grunk, FAILING_NATIVE_FIXTURE_SO_PATH), std::runtime_error);
+    EXPECT_THROW(grunk::plugin::detail::load_native(grunk, FAILING_NATIVE_FIXTURE_SO_PATH), std::runtime_error);
 
     // begin_plugin recorded "failing_fixture" before grunk_plugin_register threw - a
     // half-registered plugin must not be left reported as loaded (see load_native).
@@ -102,10 +102,10 @@ TEST(PluginLoader, load_native_twice_does_not_forget_first_successful_load)
 {
     grunk::state grunk;
 
-    grunk::plugin::load_native(grunk, NATIVE_FIXTURE_SO_PATH);
+    grunk::plugin::detail::load_native(grunk, NATIVE_FIXTURE_SO_PATH);
     ASSERT_EQ(grunk.plugins().size(), 1u);
 
-    EXPECT_THROW(grunk::plugin::load_native(grunk, NATIVE_FIXTURE_SO_PATH), std::runtime_error);
+    EXPECT_THROW(grunk::plugin::detail::load_native(grunk, NATIVE_FIXTURE_SO_PATH), std::runtime_error);
 
     ASSERT_EQ(grunk.plugins().size(), 1u);
     EXPECT_EQ(grunk.plugins()[0].name, "native_fixture");
@@ -135,7 +135,7 @@ TEST(PluginLoader, load_native_reports_non_std_exception_cleanly)
 {
     grunk::state grunk;
 
-    EXPECT_THROW(grunk::plugin::load_native(grunk, NONSTD_THROW_FIXTURE_SO_PATH), std::runtime_error);
+    EXPECT_THROW(grunk::plugin::detail::load_native(grunk, NONSTD_THROW_FIXTURE_SO_PATH), std::runtime_error);
 
     // Rolled back exactly like a std::exception-throwing plugin would be.
     EXPECT_EQ(grunk.plugins().size(), 0u);
@@ -146,7 +146,7 @@ TEST(PluginLoader, load_native_failure_error_includes_plugin_name_and_path)
     grunk::state grunk;
 
     try {
-        grunk::plugin::load_native(grunk, FAILING_NATIVE_FIXTURE_SO_PATH);
+        grunk::plugin::detail::load_native(grunk, FAILING_NATIVE_FIXTURE_SO_PATH);
         FAIL() << "expected load_native to throw";
     } catch (std::runtime_error const& e) {
         std::string what = e.what();

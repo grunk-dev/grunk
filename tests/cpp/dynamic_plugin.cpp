@@ -118,7 +118,7 @@ TEST(plugin, clear_module_then_load_compiled_plugin_reinvokes_open_fn)
     EXPECT_EQ(ns2.get<int>("open_count"), 2);
 }
 
-// grunk::plugin::load_native's rollback path calls forget_plugin directly (not
+// grunk::plugin::detail::load_native's rollback path calls forget_plugin directly (not
 // clear_module) when a plugin's grunk_plugin_register fails *after*
 // load_compiled_plugin already succeeded (the shape examples/cpp/cad_autodiff's
 // adtl_plugin.cpp has) - forget_plugin itself must therefore also clear the

@@ -15,7 +15,7 @@ Plain C++ plugin
 =================
 
 A plain C++ plugin is a shared library exporting two fixed entry points, so a generic loader
-(``grunk::plugin::load_native``) can find them without already knowing the plugin's name:
+(``grunk::plugin::load``, given the plugin's manifest - see :ref:`Sharing Plugins<sharing-plugins>`) can find them without already knowing the plugin's name:
 
 .. code-block:: cpp
 
@@ -445,7 +445,7 @@ Sharing Plugins
 ==================
 
 For grunk to find an installed plugin by name (see
-:ref:`Loading installed plugins by name<loading-installed-plugins>`), the plugin installs a
+:ref:`Using grunk plugins<loading-installed-plugins>`), the plugin installs a
 manifest next to the other plugins' manifests, in ``${CMAKE_INSTALL_DATADIR}/grunk/plugins``:
 
 .. code-block:: yaml

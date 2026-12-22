@@ -517,17 +517,23 @@ def test_lua_plugin_file(tmp_path):
 NATIVE_FIXTURE_SO_PATH = os.path.join(
     os.path.dirname(__file__), "..", "..", "build", "tests", "cpp", "libplugin_native_fixture.so"
 )
+# The manifest grunk_add_plugin_manifest writes for that fixture into the C++ test
+# build tree (tests/cpp/CMakeLists.txt) - the same way a plugin's own build is used
+# during development.
+NATIVE_FIXTURE_MANIFEST = os.path.join(
+    os.path.dirname(NATIVE_FIXTURE_SO_PATH), "grunk-plugins", "native_fixture.yml"
+)
 
 
 @pytest.mark.skipif(
-    not os.path.exists(NATIVE_FIXTURE_SO_PATH),
-    reason="requires the GRUNK_TESTS C++ fixture build (build/tests/cpp/libplugin_native_fixture.so)",
+    not os.path.exists(NATIVE_FIXTURE_MANIFEST),
+    reason="requires the GRUNK_TESTS C++ fixture build (build/tests/cpp/grunk-plugins/native_fixture.yml)",
 )
-def test_native_plugin_load():
+def test_native_plugin_load_manifest():
 
     grnk = grunk.state()
 
-    info = grunk.plugin.load_native(grnk, NATIVE_FIXTURE_SO_PATH)
+    info = grunk.plugin.load_manifest(grnk, NATIVE_FIXTURE_MANIFEST)
     assert info.name == "native_fixture"
     assert info.version == "1.0.0"
 
@@ -567,6 +573,12 @@ def test_plugin_dir_defaults_to_this_environment():
     assert grunk.plugin.search_dirs()[0] == grunk.plugin.plugin_dir()
 
 
+def test_native_plugins_are_not_loadable_by_path():
+    # native plugins go through a manifest (load/load_manifest); only Lua scripts by path
+    assert not hasattr(grunk.plugin, "load_native")
+    assert hasattr(grunk.plugin, "load_script")
+
+
 def test_plugin_find_missing(plugin_dirs):
     with pytest.raises(RuntimeError, match="no plugin \"absent\" is installed"):
         grunk.plugin.find("absent")
@@ -601,15 +613,15 @@ def test_plugin_load_by_name_with_lua_dependency(plugin_dirs):
     reason="requires the GRUNK_TESTS C++ fixture build (build/tests/cpp/libplugin_native_fixture.so)",
 )
 def test_plugin_autoload_from_recipe_uses(plugin_dirs):
+    _write_native_fixture_manifest(plugin_dirs)
+
     writer = grunk.state()
-    grunk.plugin.load_native(writer, NATIVE_FIXTURE_SO_PATH)
+    grunk.plugin.load(writer, "native_fixture")
     recipe = writer.create_recipe()
     recipe["u"] = writer.feature(3.0).with_id("u")
     recipe.eval("x = native_fixture.twice(native_fixture.FixtureType.new(u))")
     recipe.tag()
     yml = recipe.to_string()
-
-    _write_native_fixture_manifest(plugin_dirs)
 
     reader = grunk.state()
     with pytest.raises(Exception, match="not loaded"):

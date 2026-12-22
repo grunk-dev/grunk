@@ -85,7 +85,7 @@ void* find_symbol_checked(native_handle handle, char const* symbol, std::string 
     void* sym = reinterpret_cast<void*>(GetProcAddress(handle, symbol));
     if (!sym) {
         throw std::runtime_error(
-            "grunk::plugin::load_native: could not find \"" + std::string(symbol) +
+            "grunk::plugin: could not find \"" + std::string(symbol) +
             "\" in \"" + path + "\": " + last_error_message()
         );
     }
@@ -132,7 +132,7 @@ void* find_symbol_checked(native_handle handle, char const* symbol, std::string 
     void* sym = dlsym(handle, symbol);
     if (char const* err = dlerror(); err != nullptr) {
         throw std::runtime_error(
-            "grunk::plugin::load_native: could not find \"" + std::string(symbol) +
+            "grunk::plugin: could not find \"" + std::string(symbol) +
             "\" in \"" + path + "\": " + err
         );
     }
@@ -143,13 +143,15 @@ void* find_symbol_checked(native_handle handle, char const* symbol, std::string 
 
 } // anonymous namespace
 
+namespace detail {
+
 PluginInfo load_native(state& state, std::filesystem::path const& path)
 {
     std::string path_str = path.string();
 
     native_handle handle = open_library(path);
     if (!handle) {
-        throw std::runtime_error("grunk::plugin::load_native: could not load \"" + path_str + "\": " + last_error_message());
+        throw std::runtime_error("grunk::plugin: could not load \"" + path_str + "\": " + last_error_message());
     }
 
     info_fn_t info_fn;
@@ -163,7 +165,7 @@ PluginInfo load_native(state& state, std::filesystem::path const& path)
             std::string const plugin_abi = reinterpret_cast<char const* (*)()>(abi_sym)();
             if (plugin_abi != abi()) {
                 throw std::runtime_error(
-                    "grunk::plugin::load_native: \"" + path_str + "\" was built for an incompatible "
+                    "grunk::plugin: \"" + path_str + "\" was built for an incompatible "
                     "grunk ABI (plugin: \"" + plugin_abi + "\", this grunk: \"" + abi() + "\") - rebuild "
                     "the plugin against this grunk, or install a matching build of it"
                 );
@@ -215,7 +217,7 @@ PluginInfo load_native(state& state, std::filesystem::path const& path)
     auto fail = [&](std::string const& message) -> std::runtime_error {
         rollback();
         return std::runtime_error(
-            "grunk::plugin::load_native: plugin \"" + info.name + "\" (from \"" + path_str +
+            "grunk::plugin: plugin \"" + info.name + "\" (from \"" + path_str +
             "\") failed during registration: " + message
         );
     };
@@ -244,6 +246,8 @@ PluginInfo load_native(state& state, std::filesystem::path const& path)
 
     return info;
 }
+
+} // namespace detail
 
 char const* abi()
 {

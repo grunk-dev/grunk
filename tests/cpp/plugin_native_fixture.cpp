@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MPL-2.0
 
 // A minimal native grunk plugin fixture, exporting the fixed grunk_plugin_info/
-// grunk_plugin_register ABI grunk::plugin::load_native expects (see
+// grunk_plugin_register ABI grunk::plugin::detail::load_native expects (see
 // grunk/plugin/loader.hpp). Built as its own shared library (see this directory's
 // CMakeLists.txt) and dlopen'd by plugin_loader.cpp - the one test that needs a real
 // .so on disk rather than an in-process function pointer (contrast with

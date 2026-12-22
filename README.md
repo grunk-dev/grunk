@@ -173,7 +173,7 @@ steps: |
 
 Any type and any function can be registered in the dynamic type system of grunk in a runtime plugin. Using plugins provides the possibility to create, share and reuse parametric models. A plugin reports a name and version and registers everything it provides under a namespace table keyed by its own name - grunk's dynamic scripting engine treats that namespace exactly like any other, so a recipe never needs to know or care which kind of plugin filled it in.
 
-A plugin written in C++ gets a namespace to register into via `grunk::state::begin_plugin`, and exports two fixed entry points so `grunk::plugin::load_native` can load it from a shared library at runtime without knowing its name up front:
+A plugin written in C++ gets a namespace to register into via `grunk::state::begin_plugin`, and exports two fixed entry points so grunk can load it from a shared library at runtime without knowing its name up front. Installed plugins ship a small manifest (`share/grunk/plugins/<name>.yml`, written by the CMake function `grunk_add_plugin_manifest`) and are loaded by name:
 
 ```cpp
 // my_plugin.cpp - built as its own shared library, e.g. my_plugin.so
@@ -204,7 +204,7 @@ reload is genuinely intended.
 
 int main() {
     grunk::state grunk;
-    grunk::plugin::load_native(grunk, "my_plugin.so");
+    grunk::plugin::load(grunk, "my_plugin");   // found via share/grunk/plugins/my_plugin.yml
 
     auto env = grunk.create_env();
     env.eval("c = my_plugin.add(1, 2)");
@@ -214,7 +214,7 @@ int main() {
 }
 ```
 
-A plugin can just as well be a compiled Lua module (e.g. SWIG-generated) via `grunk::state::load_compiled_plugin`, or plain Lua source via `grunk::state::load_lua_plugin_script`/`load_lua_plugin_file` (or `grunk::plugin::load_script`) - see `grunk/plugin/loader.hpp` for the full native ABI and `grunk/dynamic/state.hpp` for all three `load_*_plugin`/`begin_plugin` methods.
+A plugin can just as well be a compiled Lua module (e.g. SWIG-generated) via `grunk::state::load_compiled_plugin`, or plain Lua source via `grunk::state::load_lua_plugin_script`/`load_lua_plugin_file` (or `grunk::plugin::load_script`; a Lua script, unlike a native plugin, may be loaded straight from its path) - see `grunk/plugin/loader.hpp` for the full native ABI, `grunk/plugin/registry.hpp` for manifests and lookup, and `grunk/dynamic/state.hpp` for all three `load_*_plugin`/`begin_plugin` methods.
 
 ## Consuming grunk
 

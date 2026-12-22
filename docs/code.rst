@@ -101,7 +101,8 @@ to write parametric recipes as a mix of yaml and LUA code.
 ``grunk::plugin``
 =================
 
-This section documents ``grunk::plugin``'s native-plugin loader: ``grunk::plugin::load_native``,
+This section documents ``grunk::plugin``: finding and loading installed plugins by name through
+their manifests (``grunk::plugin::load``, ``load_manifest``, ``find``, ``enable_autoload``, ...),
 ``grunk::plugin::load_script``, the fixed ``grunk_plugin_info``/``grunk_plugin_register`` ABI, and
 the ``GRUNK_PLUGIN_EXPORT``/``GRUNK_PLUGIN_INFO``/``GRUNK_PLUGIN_REGISTER`` macros a native plugin
 uses to define that ABI. The plugin-authoring entry points that live directly on

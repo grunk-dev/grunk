@@ -557,7 +557,7 @@ public:
      * @param filename path to a Lua file - taken as a std::filesystem::path (rather
      *                  than a plain std::string) so a non-ASCII path is opened via its
      *                  native (wide, on Windows) representation instead of being
-     *                  lossily narrowed first - see grunk::plugin::load_native's
+     *                  lossily narrowed first - see grunk::plugin::detail::load_native's
      *                  open_library for the same concern on the native-plugin path.
      * @return the plugin's namespace table
      */
@@ -614,7 +614,7 @@ public:
      * module/symbol already present in the original environment (e.g. one created via
      * run_module_script, or a directly registered type/function).
      *
-     * grunk::plugin::load_native checks this (before invoking a plugin's own
+     * grunk::plugin::detail::load_native checks this (before invoking a plugin's own
      * registration entry point) to tell whether *anything* pre-existing already
      * occupies the name it's about to try loading - not just an existing plugin - so
      * its own rollback on failure never mistakes an unrelated, pre-existing collision
@@ -635,7 +635,7 @@ public:
      * from the type registry (see register_type/modify_type) - so a forgotten plugin is
      * fully gone, not just missing from plugins().
      *
-     * This is the low-level counterpart to note_plugin: grunk::plugin::load_native uses
+     * This is the low-level counterpart to note_plugin: grunk::plugin::detail::load_native uses
      * it to roll back a plugin's recorded identity *and* whatever it managed to
      * register before throwing partway through (so a half-registered plugin is never
      * reported as loaded, and its partially-registered types/functions aren't left

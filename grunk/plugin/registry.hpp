@@ -145,7 +145,7 @@ Manifest find(std::string const& name);
  * other means - is not loaded again; its existing PluginInfo is returned.
  *
  * @throws std::runtime_error if a plugin or one of its dependencies cannot be found,
- *         the dependencies form a cycle, or loading fails (see load_native/load_script)
+ *         the dependencies form a cycle, or loading fails (see detail::load_native/load_script)
  */
 PluginInfo load(state& state, std::string const& name);
 

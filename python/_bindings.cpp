@@ -274,8 +274,8 @@ NB_MODULE(_bindings, m) {
         // requires a C++ template type argument (register_type<T>), the latter a
         // lua_CFunction module entry point - neither is expressible from Python. Both
         // "plain C++ plugin" and "compiled Lua/SWIG plugin" kinds are still reachable
-        // from Python indirectly, via grunk.plugin.load_native below, once built as a
-        // native shared library.
+        // from Python indirectly, via grunk.plugin.load/load_manifest below, once built
+        // as a native shared library with a manifest.
         .def(
             "load_lua_plugin_script",
             [](grunk::state& grunk, grunk::PluginInfo const& info, std::string const& script) {
@@ -431,13 +431,12 @@ NB_MODULE(_bindings, m) {
         }, "key"_a, "value"_a)
         .def("locked", &grunk::RecipeCaller::locked);
 
-    // Mirrors the grunk::plugin C++ namespace (grunk/plugin/loader.hpp): the entry
-    // points for loading a native shared-library plugin (a plain C++ plugin or a
-    // compiled Lua/SWIG shim, either kind - see load_native's own doc comment) or a
-    // pure-Lua plugin file, given an explicit grunk::state to register it into (like
-    // their C++ counterparts, neither has a default-state overload).
-    auto plugin_module = m.def_submodule("plugin", "Loads grunk plugins from shared libraries or Lua files.");
-    plugin_module.def("load_native", &grunk::plugin::load_native, "state"_a, "path"_a);
+    // Mirrors the grunk::plugin C++ namespace (grunk/plugin/loader.hpp and
+    // registry.hpp). Native plugins are loaded by name or by manifest only (load,
+    // load_manifest below); grunk::plugin::detail::load_native is deliberately not
+    // bound. A pure-Lua plugin file may still be loaded by path via load_script, given
+    // an explicit grunk::state to register it into.
+    auto plugin_module = m.def_submodule("plugin", "Finds and loads grunk plugins.");
     plugin_module.def(
         "load_script",
         // load_script also returns a raw sol::table - discarded here for the same
@@ -449,7 +448,7 @@ NB_MODULE(_bindings, m) {
     );
 
     // Finding installed plugins by name through their manifests (grunk/plugin/
-    // registry.hpp). Unlike load_native/load_script, the loading functions here also
+    // registry.hpp). Unlike load_script, the loading functions here also
     // have overloads without a state argument, for the module-level default state - the
     // same convenience grunk.plugins()/grunk.load_lua_plugin_file() already offer.
     nb::class_<grunk::plugin::Manifest>(plugin_module, "Manifest")

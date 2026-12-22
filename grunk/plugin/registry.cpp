@@ -176,7 +176,7 @@ PluginInfo load_resolved(state& state, Manifest const& manifest, std::vector<std
 
     PluginInfo info;
     if (manifest.kind == "native") {
-        info = load_native(state, manifest.path);
+        info = detail::load_native(state, manifest.path);
         if (info.name != manifest.name) {
             // load_native refuses an occupied name, so this plugin was not loaded
             // before - it is safe to forget it again.

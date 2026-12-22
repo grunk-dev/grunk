@@ -980,40 +980,34 @@ grunk's dynamic scripting engine never needs to know which kind loaded a given s
 value is registered, it decorates and tracks identically regardless of provenance. Which kind to
 pick is purely an authoring-time decision.
 
-Each kind has its own entry point, since each starts from a different shape of input - there is no
-single umbrella "load a plugin" function:
+All three kinds are loaded the same way - by name, through the plugin's *manifest* (see
+:ref:`Using grunk plugins<loading-installed-plugins>` below) - and differ only in the
+call their own registration code uses:
 
 .. list-table::
    :header-rows: 1
 
    * - Plugin kind
-     - Loading call (consumer side)
      - Registering call (plugin's own ``grunk_plugin_register``)
    * - Plain C++
-     - ``grunk::plugin::load_native``
      - ``state::begin_plugin``
    * - Compiled Lua (SWIG, ...)
-     - ``grunk::plugin::load_native``
      - ``state::load_compiled_plugin``
    * - Pure Lua
-     - ``state::load_lua_plugin_file`` (or ``grunk::plugin::load_script``)
      - *(none - the file itself is the whole plugin)*
 
-Plain C++ and compiled-Lua plugins share the same *loading* call (``load_native``, since both are
-native shared libraries with the same fixed ABI) but differ in their *registering* call, since only
-one of them is populating its namespace table by hand.
+.. _loading-installed-plugins:
 
 Using grunk plugins
 --------------------
 
-Loading a plugin looks slightly different per kind; using its registered types/functions
-afterwards is exactly like the example in
-:ref:`Interacting with the Lua state<usage-dynamic-mode>` - a plugin just puts things under its own
-namespace instead of flat in the environment.
-
-**Plain C++ and compiled-Lua plugins** are both native shared libraries (``.so`` on Linux,
-``.dylib`` on macOS, ``.dll`` on Windows), and are loaded the same way, via
-``grunk::plugin::load_native`` (``grunk.plugin.load_native`` from Python):
+An installed plugin ships a small manifest, ``<name>.yml``, in ``<prefix>/share/grunk/plugins``
+(``<prefix>\Library\share\grunk\plugins`` in a conda environment on Windows). It names the
+plugin's kind, its library or script, and the other grunk plugins it depends on - see
+:ref:`Sharing Plugins<sharing-plugins>` for how a plugin installs one. Plugins are loaded by that
+name, with their dependencies first. Using the registered types/functions afterwards is exactly
+like the example in :ref:`Interacting with the Lua state<usage-dynamic-mode>` - a plugin just puts
+things under its own namespace instead of flat in the environment:
 
 .. tabs::
 
@@ -1023,7 +1017,7 @@ namespace instead of flat in the environment.
       #include <grunk/plugin.hpp>
 
       grunk::state grunk;
-      grunk::plugin::load_native(grunk, "geoml_plugin.so");
+      grunk::plugin::load(grunk, "geoml");   // also loads "occt", if geoml's manifest depends on it
 
       auto env = grunk.create_env();
       env.eval(R"(
@@ -1032,10 +1026,14 @@ namespace instead of flat in the environment.
       )");
       std::cout << env.get<double>("x") << std::endl;
 
+      // or: load whatever a recipe's uses: block names, when the recipe is read
+      grunk::plugin::enable_autoload(grunk);
+      auto recipe = grunk.read("wing.grr.yml");
+
    .. code-tab:: python
 
       grnk = grunk.state()
-      grunk.plugin.load_native(grnk, "geoml_plugin.so")
+      grunk.plugin.load(grnk, "geoml")
 
       env = grnk.create_env()
       env.eval("""
@@ -1044,12 +1042,45 @@ namespace instead of flat in the environment.
       """)
       print(env["x"].as_float())
 
-``load_native`` loads the shared library, asks it for its identity (a ``grunk::PluginInfo``), and
-hands control to the plugin's own registration code - whether it turns out to be a plain C++
-plugin or a compiled-Lua shim makes no difference to the caller.
+      grunk.plugin.enable_autoload(grnk)
+      recipe = grnk.read("wing.grr.yml")
 
-**Pure Lua plugins** have no shared library to load - just a name, a version, and a ``.lua`` file,
-passed directly to ``grunk::state``:
+      # the module-level default state works too
+      grunk.plugin.load("geoml")
+
+There is deliberately no public call that loads a native plugin straight from a ``.so``/``.dll``
+path: that would skip the manifest's name check and dependency order, and makes it easy to pick
+up a build from another environment by accident. To load one particular manifest - e.g. a plugin's
+own build tree, which ``grunk_add_plugin_manifest`` writes one into - use
+``grunk::plugin::load_manifest(state, file)`` (``grunk.plugin.load_manifest`` from Python), or add
+its directory to ``GRUNK_PLUGIN_PATH`` (see below).
+
+**Where grunk looks.** Manifests are looked up in exactly one installation - the one grunk itself
+belongs to (``grunk::plugin::plugin_dir()``; in Python, the environment of the running
+interpreter) - plus the directories listed in the ``GRUNK_PLUGIN_PATH`` environment variable
+(``:``-separated, ``;`` on Windows), which is meant for plugin development, e.g. a plugin's own
+build tree. There is no ordered search over several environments in which the first match wins: a
+plugin from another environment is linked against *that* environment's libraries (e.g. a
+different OCCT build), which fails in ways that are hard to trace. A name found in more than one
+directory is therefore an error; ``load_manifest`` pins one particular manifest when that is
+really intended.
+
+To use different builds or versions of the same plugin - e.g. a plain and an AD-enabled ``occt`` -
+keep them in separate environments and run each recipe in the environment it should use. Switching
+inside one running process is not possible: a native plugin is never unloaded, and two builds of
+the same native library (such as stock OCCT and adOCCT) cannot coexist in one process.
+
+``grunk plugin list`` and ``grunk plugin info <name>`` (the ``grunk`` command-line tool) show what
+is installed, where grunk looked, and which manifest a name resolves to.
+
+**ABI check.** A native plugin built with ``GRUNK_PLUGIN_INFO`` also exports the ABI fingerprint it
+was compiled with (grunk's major.minor version, the Lua and sol2 versions and the C++ standard
+library - ``grunk::plugin::abi()`` returns the host's). Loading refuses a plugin whose fingerprint
+differs, instead of letting it crash later.
+
+**Lua scripts without a manifest.** A pure Lua plugin may also be loaded straight from its file,
+given a name and a version - handy for a small local helper script. It links no native libraries,
+so the hazards above do not apply:
 
 .. tabs::
 
@@ -1073,108 +1104,46 @@ passed directly to ``grunk::state``:
       env.eval("result = my_lua_plugin.add_one(41)")
       print(env["result"].as_int())
 
-(``grunk::plugin::load_script``/``grunk.plugin.load_script`` is a thin convenience wrapper around
-the same call, so all three plugin kinds have an entry point under ``grunk::plugin``/
-``grunk.plugin``.)
+(``grunk::plugin::load_script``/``grunk.plugin.load_script`` is the same call under
+``grunk::plugin``/``grunk.plugin``.)
 
-Every loaded plugin's identity is recorded on the ``grunk::state`` and can be inspected via
-``state::plugins()`` (``state.plugins()`` from Python). This is also what lets a saved
-:ref:`recipe<grunk-recipes>`'s ``uses:`` block
-be validated on read: a recipe records every plugin it needs by name and version, and reading it
-back fails immediately, with a clear message, if a plugin of a required *name* was never loaded -
-rather than failing later with a confusing "symbol not found" the first time a step referencing it
-runs. Only the plugin's *name* is checked, not its exact version: the recorded version is
-informational (e.g. useful when debugging a mismatch by hand), not enforced, since two builds of a
-plugin sharing one name are often meant to be interchangeable - see
-``examples/cpp/cad_autodiff``'s "geoml"/"geoml_adolc" plugins, which report different versions
-under the same name specifically so the same recipe can be read back against either one.
+**Recipes and loaded plugins.** Every loaded plugin's identity is recorded on the
+``grunk::state`` and can be inspected via ``state::plugins()`` (``state.plugins()`` from Python).
+This is also what lets a saved :ref:`recipe<grunk-recipes>`'s ``uses:`` block be validated on
+read: a recipe records every plugin it needs by name and version, and reading it back fails
+immediately, with a clear message, if a plugin of a required *name* is not loaded (and cannot be
+autoloaded) - rather than failing later with a confusing "symbol not found" the first time a step
+referencing it runs. Only the plugin's *name* is checked, not its exact version: the recorded
+version is informational (e.g. useful when debugging a mismatch by hand), not enforced, since two
+builds of a plugin sharing one name are often meant to be interchangeable - e.g. a plain and an
+AD-enabled build of one plugin report different versions under the same name, so the same recipe
+can be read back against either one. Which version is installed is the package manager's
+decision, not the recipe's.
 
 A plugin name already recorded in ``plugins()`` cannot be loaded again on the same ``grunk::state``
 - ``begin_plugin``/``load_compiled_plugin``/``load_lua_plugin_script`` all throw ``io_error`` rather
-than silently discarding or augmenting the first plugin's namespace table. Call
-``state.clear_module(name)`` first (this also forgets the plugin's recorded identity) if you
-genuinely intend to reload a plugin under the same name. ``state::forget_plugin(name)``
-(``state.forget_plugin(name)`` from Python) does the same, minus the extra step of forgetting a
-plain (non-plugin) module's contents that aren't a plugin's own namespace.
+than silently discarding or augmenting the first plugin's namespace table (``grunk::plugin::load``
+instead returns the already-loaded plugin). Call ``state.clear_module(name)`` first (this also
+forgets the plugin's recorded identity) if you genuinely intend to reload a Lua plugin under the
+same name. ``state::forget_plugin(name)`` (``state.forget_plugin(name)`` from Python) does the
+same, minus the extra step of forgetting a plain (non-plugin) module's contents that aren't a
+plugin's own namespace.
 
 .. note::
 
-   The Python bindings expose *loading* and *using* both native (plain C++ or compiled-Lua) and
-   pure-Lua plugins - ``grunk.plugin.load_native``/``grunk.plugin.load_script``,
+   The Python bindings expose *loading* and *using* plugins of every kind - ``grunk.plugin.load``/
+   ``load_manifest``/``enable_autoload``, ``grunk.plugin.load_script``,
    ``state.load_lua_plugin_script``/``state.load_lua_plugin_file``, ``state.plugins()``,
    ``state.forget_plugin()`` - all mirror their C++ counterparts above. What Python cannot do is
    *write* a plain C++ or compiled-Lua plugin itself: ``state::begin_plugin`` and
    ``state::load_compiled_plugin`` are not bound, since the former takes a C++ template type
    argument and the latter a ``lua_CFunction`` module entry point, neither of which is expressible
    from Python. A plugin's registration code is always written in C++ (see
-   :doc:`Writing Plugins<writing_plugins>`) and built as a native shared library; Python (like
-   any other consumer) only ever *loads* the result via ``grunk.plugin.load_native``.
+   :doc:`Writing Plugins<writing_plugins>`) and built as a native shared library with a manifest.
 
 See :doc:`Writing Plugins<writing_plugins>` for how to actually author one of the three kinds above
 - by hand, or, for a plain C++ plugin wrapping an existing library, generated from its own headers
 via ``grunk.codegen``.
-
-.. _loading-installed-plugins:
-
-Loading installed plugins by name
-----------------------------------
-
-An *installed* plugin also ships a small manifest, ``<name>.yml``, in
-``<prefix>/share/grunk/plugins`` (``<prefix>\Library\share\grunk\plugins`` in a conda
-environment on Windows). It names the plugin's kind, its library or script, and the other grunk
-plugins it depends on - see :ref:`Sharing Plugins<sharing-plugins>` for how a plugin installs one.
-With manifests in place, plugins are loaded by name instead of by path, of any kind, with their
-dependencies first:
-
-.. tabs::
-
-   .. code-tab:: cpp
-
-      #include <grunk/grunk.hpp>
-
-      grunk::state grunk;
-      grunk::plugin::load(grunk, "geoml");   // also loads "occt", if geoml's manifest depends on it
-
-      // or: load whatever a recipe's uses: block names, when the recipe is read
-      grunk::plugin::enable_autoload(grunk);
-      auto recipe = grunk.read("wing.grr.yml");
-
-   .. code-tab:: python
-
-      grnk = grunk.state()
-      grunk.plugin.load(grnk, "geoml")
-
-      grunk.plugin.enable_autoload(grnk)
-      recipe = grnk.read("wing.grr.yml")
-
-      # the module-level default state works too
-      grunk.plugin.load("geoml")
-
-Autoload resolves only the *name* in ``uses:``; the version stays informational, as described
-above. Which version of a plugin is installed is the package manager's decision, not the recipe's.
-
-**Where grunk looks.** Manifests are looked up in exactly one installation - the one grunk itself
-belongs to (``grunk::plugin::plugin_dir()``; in Python, the environment of the running
-interpreter) - plus the directories listed in the ``GRUNK_PLUGIN_PATH`` environment variable
-(``:``-separated, ``;`` on Windows), which is meant for plugin development, e.g. a plugin's own
-build tree. There is no ordered search over several environments in which the first match wins: a
-plugin from another environment is linked against *that* environment's libraries (e.g. a
-different OCCT build), which fails in ways that are hard to trace. A name found in more than one
-directory is therefore an error. ``grunk::plugin::load_manifest(state, file)`` pins one particular
-manifest when that is really intended.
-
-To use different builds or versions of the same plugin - e.g. a plain and an AD-enabled ``occt`` -
-keep them in separate environments and run each recipe in the environment it should use. Switching
-inside one running process is not possible: a native plugin is never unloaded, and two builds of
-the same native library (such as stock OCCT and adOCCT) cannot coexist in one process.
-
-``grunk plugin list`` and ``grunk plugin info <name>`` (the ``grunk`` command-line tool) show what
-is installed, where grunk looked, and which manifest a name resolves to.
-
-**ABI check.** A native plugin built with ``GRUNK_PLUGIN_INFO`` also exports the ABI fingerprint it
-was compiled with (grunk's major.minor version, the Lua and sol2 versions and the C++ standard
-library - ``grunk::plugin::abi()`` returns the host's). ``load_native`` refuses a plugin whose
-fingerprint differs, instead of letting it crash later.
 
 
 .. _grunk-recipes:
