@@ -41,6 +41,11 @@
  * mode) the including translation unit is compiled against - one component of
  * GRUNK_PLUGIN_ABI below.
  *
+ * Besides which library it is, this records the modes that change the layout of
+ * standard containers: libstdc++'s debug mode (_GLIBCXX_DEBUG) and, for the MSVC STL,
+ * the iterator debug level (_ITERATOR_DEBUG_LEVEL) together with the debug or release
+ * runtime (/MDd vs /MD, i.e. _DEBUG), which also differ in their heaps.
+ *
  * @ingroup plugin
  */
 #if defined(_LIBCPP_VERSION)
@@ -51,20 +56,45 @@
 #endif
 #elif defined(__GLIBCXX__)
 #if defined(_GLIBCXX_USE_CXX11_ABI)
-#define GRUNK_PLUGIN_ABI_STDLIB "libstdc++-cxx11abi" GRUNK_PLUGIN_DETAIL_STR(_GLIBCXX_USE_CXX11_ABI)
+#define GRUNK_PLUGIN_ABI_LIBSTDCXX "libstdc++-cxx11abi" GRUNK_PLUGIN_DETAIL_STR(_GLIBCXX_USE_CXX11_ABI)
 #else
-#define GRUNK_PLUGIN_ABI_STDLIB "libstdc++"
+#define GRUNK_PLUGIN_ABI_LIBSTDCXX "libstdc++"
+#endif
+#if defined(_GLIBCXX_DEBUG)
+#define GRUNK_PLUGIN_ABI_STDLIB GRUNK_PLUGIN_ABI_LIBSTDCXX "-debug"
+#else
+#define GRUNK_PLUGIN_ABI_STDLIB GRUNK_PLUGIN_ABI_LIBSTDCXX
 #endif
 #elif defined(_MSC_VER)
-// The debug and release MSVC runtimes (/MDd vs /MD) lay out standard containers
-// differently, so a plugin built in one mode cannot share them with a host built in the other.
 #if defined(_DEBUG)
-#define GRUNK_PLUGIN_ABI_STDLIB "msvc-debug"
+#define GRUNK_PLUGIN_ABI_MSVC_RUNTIME "msvc-debug"
 #else
-#define GRUNK_PLUGIN_ABI_STDLIB "msvc-release"
+#define GRUNK_PLUGIN_ABI_MSVC_RUNTIME "msvc-release"
+#endif
+#if defined(_ITERATOR_DEBUG_LEVEL)
+#define GRUNK_PLUGIN_ABI_STDLIB GRUNK_PLUGIN_ABI_MSVC_RUNTIME "-idl" GRUNK_PLUGIN_DETAIL_STR(_ITERATOR_DEBUG_LEVEL)
+#else
+#define GRUNK_PLUGIN_ABI_STDLIB GRUNK_PLUGIN_ABI_MSVC_RUNTIME
 #endif
 #else
 #define GRUNK_PLUGIN_ABI_STDLIB "unknown-stdlib"
+#endif
+
+/**
+ * @brief GRUNK_PLUGIN_ABI_PARAMETRIC is the major.minor version of the parametric
+ * library the including translation unit is compiled against - one component of
+ * GRUNK_PLUGIN_ABI below. parametric is header-only and defines no version macros of
+ * its own, so grunk's CMake targets pass its version in: grunk's own build from its
+ * find_package(parametric), and a consumer of an installed grunk from the parametric
+ * that grunkConfig.cmake finds for it (not the one grunk was built with).
+ *
+ * @ingroup plugin
+ */
+#if defined(GRUNK_PARAMETRIC_VERSION_MAJOR) && defined(GRUNK_PARAMETRIC_VERSION_MINOR)
+#define GRUNK_PLUGIN_ABI_PARAMETRIC \
+    GRUNK_PLUGIN_DETAIL_STR(GRUNK_PARAMETRIC_VERSION_MAJOR) "." GRUNK_PLUGIN_DETAIL_STR(GRUNK_PARAMETRIC_VERSION_MINOR)
+#else
+#define GRUNK_PLUGIN_ABI_PARAMETRIC "unknown"
 #endif
 
 #if defined(SOL_VERSION_STRING)
@@ -75,17 +105,34 @@
 
 /**
  * @brief GRUNK_PLUGIN_ABI is the ABI fingerprint a native plugin and the host it is
- * loaded into must share: grunk's major.minor version, the Lua version (LUA_VERSION_NUM),
- * the sol2 version and the C++ standard library (see GRUNK_PLUGIN_ABI_STDLIB), e.g.
- * "grunk-0.5;lua-504;sol2-3.5.0;libstdc++-cxx11abi1".
+ * loaded into must share: grunk's major.minor version, parametric's major.minor version
+ * (see GRUNK_PLUGIN_ABI_PARAMETRIC), the Lua version (LUA_VERSION_NUM), the sol2 version
+ * and the C++ standard library with its ABI-relevant modes (see GRUNK_PLUGIN_ABI_STDLIB),
+ * e.g. "grunk-0.5;parametric-0.3;lua-504;sol2-3.5.0;libstdc++-cxx11abi1".
  *
  * GRUNK_PLUGIN_INFO exports the value the plugin itself was compiled with as
- * `grunk_plugin_abi()`, and detail::load_native compares it with abi() - the value grunk's own
- * grunk_plugin library was compiled with - before calling any other entry point of the
- * plugin. A mismatch would otherwise be silent undefined behavior (see register_fn_t).
+ * `grunk_plugin_abi()`, and detail::load_native compares it with abi() - the value
+ * grunk's own grunk_plugin library was compiled with - before calling any other entry
+ * point of the plugin. A mismatch would otherwise be silent undefined behavior (see
+ * register_fn_t).
+ *
+ * The compiler is deliberately not part of it: GCC and Clang share the Itanium C++ ABI,
+ * and MSVC and clang-cl the MSVC ABI, which has been stable since Visual Studio 2015 -
+ * the standard library decides the layout of the types crossing the plugin boundary.
+ * A plugin needing a newer libstdc++ than the host's fails to load with a clear error
+ * of its own.
+ *
  * This is a safety net on top of a package manager's own version pins, not a
- * replacement for them: it cannot see every ABI-relevant difference (e.g. two grunk
- * commits sharing one version number, or two builds of a plugin's own dependencies).
+ * replacement for them. Known gaps:
+ * - grunk's headers (grunk::state is header-only) can change between commits sharing
+ *   one major.minor version; only releases are kept apart, by the package pins.
+ * - Lua's own build configuration (luaconf.h, e.g. its number type, or Lua built as
+ *   C++) and sol2's configuration macros are not recorded - grunk's CMake targets pass
+ *   SOL_ALL_SAFETIES_ON on to every consumer, but a plugin built without them may differ.
+ * - libc++'s debug and hardening modes are not recorded, only its ABI version.
+ * - A plugin built without grunk's CMake targets gets "unknown" for parametric, and is
+ *   refused, unless it defines GRUNK_PARAMETRIC_VERSION_MAJOR/_MINOR itself.
+ * - The versions of a plugin's own dependencies (e.g. two OCCT builds) are not seen.
  *
  * Defined only if not already defined, so tests can build a deliberately mismatching
  * fixture.
@@ -95,6 +142,7 @@
 #ifndef GRUNK_PLUGIN_ABI
 #define GRUNK_PLUGIN_ABI \
     "grunk-" GRUNK_PLUGIN_DETAIL_STR(grunk_VERSION_MAJOR) "." GRUNK_PLUGIN_DETAIL_STR(grunk_VERSION_MINOR) \
+    ";parametric-" GRUNK_PLUGIN_ABI_PARAMETRIC \
     ";lua-" GRUNK_PLUGIN_DETAIL_STR(LUA_VERSION_NUM) \
     ";sol2-" GRUNK_PLUGIN_ABI_SOL \
     ";" GRUNK_PLUGIN_ABI_STDLIB

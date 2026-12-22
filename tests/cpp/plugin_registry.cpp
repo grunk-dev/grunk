@@ -126,10 +126,13 @@ protected:
 
 } // anonymous namespace
 
-TEST(PluginAbi, host_fingerprint_names_grunk_lua_sol2_and_stdlib)
+TEST(PluginAbi, host_fingerprint_names_grunk_parametric_lua_sol2_and_stdlib)
 {
     std::string const abi = grunk::plugin::abi();
     EXPECT_EQ(abi.rfind("grunk-" + std::to_string(grunk_VERSION_MAJOR) + "." + std::to_string(grunk_VERSION_MINOR) + ";", 0), 0u) << abi;
+    // passed in by grunk's CMake targets - "unknown" here would mean that wiring broke
+    EXPECT_NE(abi.find(";parametric-" + std::to_string(GRUNK_PARAMETRIC_VERSION_MAJOR) + "." +
+                       std::to_string(GRUNK_PARAMETRIC_VERSION_MINOR) + ";"), std::string::npos) << abi;
     EXPECT_NE(abi.find(";lua-"), std::string::npos) << abi;
     EXPECT_NE(abi.find(";sol2-"), std::string::npos) << abi;
 }
