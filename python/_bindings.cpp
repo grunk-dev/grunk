@@ -9,6 +9,7 @@
 #include <nanobind/stl/unordered_map.h>
 #include <nanobind/stl/map.h>
 #include <nanobind/stl/vector.h>
+#include <nanobind/stl/pair.h>
 #include <nanobind/stl/filesystem.h>
 
 #include <grunk/grunk.hpp>
@@ -273,8 +274,8 @@ NB_MODULE(_bindings, m) {
         // requires a C++ template type argument (register_type<T>), the latter a
         // lua_CFunction module entry point - neither is expressible from Python. Both
         // "plain C++ plugin" and "compiled Lua/SWIG plugin" kinds are still reachable
-        // from Python indirectly, via grunk.plugin.load_native below, once built as a
-        // native shared library.
+        // from Python indirectly, via grunk.plugin.load/load_manifest below, once built
+        // as a native shared library with a manifest.
         .def(
             "load_lua_plugin_script",
             [](grunk::state& grunk, grunk::PluginInfo const& info, std::string const& script) {
@@ -430,13 +431,12 @@ NB_MODULE(_bindings, m) {
         }, "key"_a, "value"_a)
         .def("locked", &grunk::RecipeCaller::locked);
 
-    // Mirrors the grunk::plugin C++ namespace (grunk/plugin/loader.hpp): the entry
-    // points for loading a native shared-library plugin (a plain C++ plugin or a
-    // compiled Lua/SWIG shim, either kind - see load_native's own doc comment) or a
-    // pure-Lua plugin file, given an explicit grunk::state to register it into (like
-    // their C++ counterparts, neither has a default-state overload).
-    auto plugin_module = m.def_submodule("plugin", "Loads grunk plugins from shared libraries or Lua files.");
-    plugin_module.def("load_native", &grunk::plugin::load_native, "state"_a, "path"_a);
+    // Mirrors the grunk::plugin C++ namespace (grunk/plugin/loader.hpp and
+    // registry.hpp). Native plugins are loaded by name or by manifest only (load,
+    // load_manifest below); grunk::plugin::detail::load_native is deliberately not
+    // bound. A pure-Lua plugin file may still be loaded by path via load_script, given
+    // an explicit grunk::state to register it into.
+    auto plugin_module = m.def_submodule("plugin", "Finds and loads grunk plugins.");
     plugin_module.def(
         "load_script",
         // load_script also returns a raw sol::table - discarded here for the same
@@ -446,4 +446,55 @@ NB_MODULE(_bindings, m) {
         },
         "state"_a, "info"_a, "path"_a
     );
+
+    // Finding installed plugins by name through their manifests (grunk/plugin/
+    // registry.hpp). Unlike load_script, the loading functions here also
+    // have overloads without a state argument, for the module-level default state - the
+    // same convenience grunk.plugins()/grunk.load_lua_plugin_file() already offer.
+    nb::class_<grunk::plugin::Manifest>(plugin_module, "Manifest")
+        .def_ro("name", &grunk::plugin::Manifest::name)
+        .def_ro("version", &grunk::plugin::Manifest::version)
+        .def_ro("kind", &grunk::plugin::Manifest::kind)
+        .def_ro("path", &grunk::plugin::Manifest::path)
+        .def_ro("depends", &grunk::plugin::Manifest::depends)
+        .def_ro("manifest_file", &grunk::plugin::Manifest::manifest_file)
+        .def("__repr__", [](grunk::plugin::Manifest const& m) {
+            return "<grunk.plugin.Manifest " + m.name + " " + m.version + " (" + m.kind + ") from " +
+                m.manifest_file.string() + ">";
+        });
+    plugin_module.def("abi", &grunk::plugin::abi);
+    plugin_module.def("read_manifest", &grunk::plugin::read_manifest, "file"_a);
+    plugin_module.def("default_plugin_dir", &grunk::plugin::default_plugin_dir);
+    plugin_module.def("plugin_dir", &grunk::plugin::plugin_dir);
+    plugin_module.def("set_plugin_dir", &grunk::plugin::set_plugin_dir, "dir"_a);
+    plugin_module.def("search_dirs", &grunk::plugin::search_dirs);
+    nb::class_<grunk::plugin::ManifestError>(plugin_module, "ManifestError")
+        .def_ro("file", &grunk::plugin::ManifestError::file)
+        .def_ro("message", &grunk::plugin::ManifestError::message)
+        .def("__repr__", [](grunk::plugin::ManifestError const& e) {
+            return "<grunk.plugin.ManifestError " + e.file.string() + ": " + e.message + ">";
+        });
+    plugin_module.def("available", []() { return grunk::plugin::available(); });
+    plugin_module.def("available_with_errors", []() {
+        std::vector<grunk::plugin::ManifestError> errors;
+        auto manifests = grunk::plugin::available(&errors);
+        return std::make_pair(std::move(manifests), std::move(errors));
+    }, "Like available(), but also returns the manifests that could not be read.");
+    plugin_module.def("find", &grunk::plugin::find, "name"_a);
+    plugin_module.def("load", &grunk::plugin::load, "state"_a, "name"_a);
+    plugin_module.def("load", [=](std::string const& name) {
+        return grunk::plugin::load(default_state(), name);
+    }, "name"_a);
+    plugin_module.def("load_manifest", &grunk::plugin::load_manifest, "state"_a, "file"_a);
+    plugin_module.def("load_manifest", [=](std::filesystem::path const& file) {
+        return grunk::plugin::load_manifest(default_state(), file);
+    }, "file"_a);
+    plugin_module.def("enable_autoload", &grunk::plugin::enable_autoload, "state"_a);
+    plugin_module.def("enable_autoload", [=]() {
+        grunk::plugin::enable_autoload(default_state());
+    });
+    plugin_module.def("disable_autoload", &grunk::plugin::disable_autoload, "state"_a);
+    plugin_module.def("disable_autoload", [=]() {
+        grunk::plugin::disable_autoload(default_state());
+    });
 }

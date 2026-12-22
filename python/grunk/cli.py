@@ -6,8 +6,8 @@
 pyproject.toml's [project.scripts]). Deliberately structured as one top-level
 command with subcommands from day one, rather than a single-purpose script (e.g.
 `grunk-codegen`), so future grunk CLI features have a home without introducing a
-new top-level script each time - `codegen` is the first and, for now, only
-subcommand."""
+new top-level script each time - `codegen` was the first; `plugin` (see
+cli_plugin.py) inspects installed plugins."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ import argparse
 import sys
 
 from . import __version__
+from . import cli_plugin
 from .codegen import generate as codegen_generate
 
 
@@ -33,6 +34,8 @@ def build_parser() -> argparse.ArgumentParser:
     # redeclaring them here - see generate.add_arguments/generate.run.
     codegen_generate.add_arguments(codegen_parser)
     codegen_parser.set_defaults(func=codegen_generate.run)
+
+    cli_plugin.add_parser(subparsers)
 
     return parser
 

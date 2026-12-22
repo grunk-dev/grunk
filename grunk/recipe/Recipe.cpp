@@ -145,6 +145,26 @@ namespace grunk {
                 std::string version = kv.second.as<std::string>();
 
                 sol::object loaded = plugins_table[key];
+                // Not loaded yet: ask the state's plugin resolver, if one is
+                // installed (state::set_plugin_resolver, e.g. via
+                // grunk::plugin::enable_autoload). Only the name is resolved - the
+                // version in uses: stays informational, as before (see
+                // docs/usage.rst's "Using grunk plugins").
+                if (!loaded.valid() || !loaded.is<std::string>()) {
+                    sol::object resolver = lua["grunk"]["resolve_plugin"];
+                    if (resolver.valid() && resolver.get_type() == sol::type::function) {
+                        sol::protected_function_result result = resolver.as<sol::protected_function>()(key);
+                        if (!result.valid()) {
+                            sol::error err = result;
+                            throw io_error(
+                                "Recipe requires plugin \"" + key + "\" (version " + version +
+                                "), which is not loaded in this grunk::state and could not be "
+                                "loaded automatically: " + err.what()
+                            );
+                        }
+                        loaded = plugins_table[key];
+                    }
+                }
                 if (!loaded.valid() || !loaded.is<std::string>()) {
                     throw io_error(
                         "Recipe requires plugin \"" + key + "\" (version " + version +

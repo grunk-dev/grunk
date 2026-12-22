@@ -19,6 +19,25 @@ if (NOT TARGET parametric::parametric)
   find_dependency(parametric REQUIRED)
 endif()
 
+# The version of the parametric this consumer compiles against (not the one grunk was
+# built with) goes into the ABI fingerprint of the native plugins it builds
+# (GRUNK_PLUGIN_ABI_PARAMETRIC in grunk/plugin/loader.hpp) - parametric's headers define
+# no version macros of their own. Added once, even if find_package(grunk) runs again.
+if (DEFINED parametric_VERSION_MAJOR AND DEFINED parametric_VERSION_MINOR)
+  get_target_property(_grunk_core_definitions grunk::core INTERFACE_COMPILE_DEFINITIONS)
+  if (NOT "${_grunk_core_definitions}" MATCHES "GRUNK_PARAMETRIC_VERSION_MAJOR")
+    set_property(TARGET grunk::core APPEND PROPERTY INTERFACE_COMPILE_DEFINITIONS
+      "GRUNK_PARAMETRIC_VERSION_MAJOR=${parametric_VERSION_MAJOR}"
+      "GRUNK_PARAMETRIC_VERSION_MINOR=${parametric_VERSION_MINOR}"
+    )
+  endif()
+  unset(_grunk_core_definitions)
+else()
+  message(WARNING "grunk: parametric's version is unknown, so native plugins built here "
+    "record \"parametric-unknown\" in their ABI fingerprint and will be refused by a grunk "
+    "that knows its own")
+endif()
+
 if (NOT TARGET sol2::sol2)
   find_dependency(sol2 REQUIRED)
 endif()
@@ -27,12 +46,16 @@ if (NOT TARGET Lua::Lua)
   find_dependency(Lua REQUIRED)
 endif()
 
-# recipe depends on yaml-cpp; ensure the consumer finds it as well
-if (TARGET grunk::recipe)
+# recipe and plugin depend on yaml-cpp; ensure the consumer finds it as well
+if (TARGET grunk::recipe OR TARGET grunk::plugin)
   if (NOT TARGET yaml-cpp::yaml-cpp)
     find_dependency(yaml-cpp REQUIRED)
   endif()
 endif()
+
+# grunk_add_plugin_manifest(): lets a plugin project install the manifest grunk::plugin::load
+# finds it by (see grunk/plugin/registry.hpp).
+include("${CMAKE_CURRENT_LIST_DIR}/grunkPluginManifest.cmake")
 
 # package version
 set(grunk_VERSION "@PACKAGE_VERSION@")

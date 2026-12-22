@@ -6,7 +6,7 @@
 // calling begin_plugin (which records the plugin's identity immediately - see
 // state::begin_plugin) and registering one type, but before finishing registration -
 // the shape a plugin with a bad sol2 registration call (e.g. a malformed usertype)
-// would have. Used by plugin_loader.cpp to verify grunk::plugin::load_native rolls
+// would have. Used by plugin_loader.cpp to verify grunk::plugin::detail::load_native rolls
 // both the plugin's identity out of state::plugins() *and* the namespace contents it
 // managed to register (e.g. RegisteredBeforeFailure below) back out, rather than
 // reporting a half-registered plugin as loaded or leaving its partial registrations

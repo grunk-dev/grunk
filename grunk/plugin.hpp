@@ -10,3 +10,4 @@
 #pragma once
 
 #include "grunk/plugin/loader.hpp"
+#include "grunk/plugin/registry.hpp"

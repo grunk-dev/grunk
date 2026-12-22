@@ -22,6 +22,14 @@ endif()
 target_compile_features(grunk_core INTERFACE cxx_std_17)
 
 target_link_libraries(grunk_core INTERFACE parametric)
+# parametric's version, for the ABI fingerprint native plugins are checked against
+# (GRUNK_PLUGIN_ABI_PARAMETRIC in grunk/plugin/loader.hpp) - parametric's headers define
+# no version macros of their own. Build tree only: a consumer of an installed grunk gets
+# the version of the parametric it is compiled against from grunkConfig.cmake instead.
+target_compile_definitions(grunk_core INTERFACE
+  $<BUILD_INTERFACE:GRUNK_PARAMETRIC_VERSION_MAJOR=${parametric_VERSION_MAJOR}>
+  $<BUILD_INTERFACE:GRUNK_PARAMETRIC_VERSION_MINOR=${parametric_VERSION_MINOR}>
+)
 if (GRUNK_WITH_TASKFLOW)
     target_link_libraries(grunk_core INTERFACE Taskflow::Taskflow)
     target_compile_definitions(grunk_core INTERFACE GRUNK_WITH_TASKFLOW)
