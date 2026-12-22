@@ -13,7 +13,12 @@ authors = [
     { name = "Kleinert Jan", email = "jan.kleinert@dlr.de" },
 ]
 requires-python = ">=3.9"
-dependencies = [
+dependencies = []
+
+[project.optional-dependencies]
+# `grunk codegen`, a plugin developer's tool - not needed to run recipes or load
+# plugins, and left out of the conda package (see recipe/recipe.yaml).
+codegen = [
     "libclang>=18.1.1,<19",
     "pyyaml>=6.0.3,<7",
 ]
@@ -97,10 +102,19 @@ sphinx-tabs = "*"
 dependencies = { python = "*" }
 pypi-dependencies = { reuse = "*" }
 
+# Building the conda packages (recipe/recipe.yaml) - rattler-build brings its own
+# build environments, so this one needs nothing else.
+[tool.pixi.feature.package]
+dependencies = { rattler-build = "*" }
+
+[tool.pixi.feature.package.tasks]
+package = { cmd = "rattler-build build --recipe recipe/recipe.yaml --variant-config recipe/variants.yaml --output-dir build/conda -c conda-forge", description = "Build the libgrunk and grunk conda packages into build/conda (a local channel). Extra arguments go to rattler-build, e.g. `pixi run package --variant python=3.12`." }
+
 [tool.pixi.environments]
 "default" = ["default"]
 "tools" = ["tools"]
 "docs" = ["default", "docs"]
+"package" = { features = ["package"], no-default-feature = true }
 
 [tool.pixi.activation.env]
 TF_ENABLE_PROFILER="simple.json"
@@ -124,7 +138,7 @@ configure = { cmd = [
 build = { cmd = "cmake --build . {{ extra_args }}", cwd = "build", args= [ { "arg" = "extra_args", "default" = "-j"}], description = "Build the project using CMake. The 'extra_args' argument allows you to pass additional flags to the build command (e.g., -j for parallel builds)."}
 
 install_cpp = { cmd = "cmake --build . --target install {{ extra_args }}", cwd = "build", args= [ { "arg" = "extra_args", "default" = "-j"}], description = "Install the built project to the specified prefix. The 'extra_args' argument allows you to pass additional flags to the install command (e.g., -j for parallel installation)."}
-install_python = { cmd = "pip install -e .", description = "Install the Python package in development mode." }
+install_python = { cmd = "pip install -e .[codegen]", description = "Install the Python package in development mode, with the codegen extra (libclang, PyYAML) its tests need." }
 
 test_cpp = { cmd = "./runUnitTests", cwd = "build/tests/cpp", description = "Run the unit tests for the C++ code."}
 test_python = { cmd = "pytest -xvs tests", description = "Run the unit tests for the Python bindings." }

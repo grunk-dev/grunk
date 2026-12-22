@@ -31,7 +31,11 @@ endif()
 target_compile_definitions(grunk_dynamic INTERFACE SOL_ALL_SAFETIES_ON=1)
 
 target_compile_features(grunk_dynamic INTERFACE cxx_std_17)
-target_link_libraries(grunk_dynamic INTERFACE grunk::core sol2::sol2 ${LUA_LIBRARIES})
+# FindLua has no imported target, only absolute paths - including, with a conda
+# toolchain, the build machine's own sysroot libm. Those are only valid here; an
+# installed grunk's grunkConfig.cmake links the Lua the consumer's FindLua finds.
+target_link_libraries(grunk_dynamic INTERFACE grunk::core sol2::sol2 $<BUILD_INTERFACE:${LUA_LIBRARIES}>)
+target_include_directories(grunk_dynamic INTERFACE $<BUILD_INTERFACE:${LUA_INCLUDE_DIR}>)
 
 target_include_directories(grunk_dynamic INTERFACE
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>

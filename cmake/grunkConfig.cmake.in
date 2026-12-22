@@ -38,12 +38,33 @@ else()
     "that knows its own")
 endif()
 
+# grunk::core links Taskflow::Taskflow when grunk was built with GRUNK_WITH_TASKFLOW=ON
+if (@GRUNK_WITH_TASKFLOW@ AND NOT TARGET Taskflow::Taskflow)
+  find_dependency(Taskflow REQUIRED)
+endif()
+
 if (NOT TARGET sol2::sol2)
   find_dependency(sol2 REQUIRED)
 endif()
 
 if (NOT TARGET Lua::Lua)
   find_dependency(Lua REQUIRED)
+endif()
+
+# grunk::dynamic is exported without Lua (FindLua only gives absolute paths, valid on
+# the machine grunk was built on - see grunk/dynamic/CMakeLists.txt): link the Lua found
+# above instead. Added once, even if find_package(grunk) runs again.
+if (TARGET grunk::dynamic AND LUA_LIBRARIES)
+  get_target_property(_grunk_dynamic_links grunk::dynamic INTERFACE_LINK_LIBRARIES)
+  list(GET LUA_LIBRARIES 0 _grunk_lua_first)
+  list(FIND _grunk_dynamic_links "${_grunk_lua_first}" _grunk_lua_index)
+  if (_grunk_lua_index EQUAL -1)
+    set_property(TARGET grunk::dynamic APPEND PROPERTY INTERFACE_LINK_LIBRARIES ${LUA_LIBRARIES})
+    set_property(TARGET grunk::dynamic APPEND PROPERTY INTERFACE_INCLUDE_DIRECTORIES ${LUA_INCLUDE_DIR})
+  endif()
+  unset(_grunk_dynamic_links)
+  unset(_grunk_lua_first)
+  unset(_grunk_lua_index)
 endif()
 
 # recipe and plugin depend on yaml-cpp; ensure the consumer finds it as well

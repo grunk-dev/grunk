@@ -69,7 +69,12 @@ nanobind_add_module(
   # Source code goes here
   _bindings.cpp
 )
-target_link_libraries(_bindings PRIVATE grunk)
+if (GRUNK_PYTHON_USE_INSTALLED)
+  # the installed libraries, found by the top-level CMakeLists.txt; not bundled below
+  target_link_libraries(_bindings PRIVATE grunk::grunk)
+else()
+  target_link_libraries(_bindings PRIVATE grunk)
+endif()
 
 # Install directive for scikit-build-core
 install(TARGETS _bindings LIBRARY DESTINATION grunk)

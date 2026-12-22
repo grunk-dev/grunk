@@ -78,6 +78,9 @@ option(GRUNK_WITH_PLUGIN   "Builds the grunk::plugin library, for loading runtim
 option(GRUNK_PYTHON        "Build python bindings using pybind11" OFF)
 option(GRUNK_TESTS         "Build unit tests using GTest" OFF)
 option(GRUNK_BUILD_DOCS    "Build documentation (requires doxygen and sphinx)" OFF)
+option(GRUNK_PYTHON_USE_INSTALLED
+    "Build only the Python bindings, linked against an already installed grunk (find_package(grunk)) instead of building grunk's libraries and bundling a copy of them into the Python package"
+    OFF)
 
 # grunk::plugin (grunk/plugin/CMakeLists.txt) links grunk::dynamic (directly, or via
 # grunk::recipe) unconditionally, so building it without GRUNK_WITH_DYNAMIC would
@@ -105,6 +108,19 @@ if(DEFINED SKBUILD OR GRUNK_PYTHON)
     message(STATUS "Enabling position independent code for building shared extension modules")
     # This causes targets (including STATIC libraries) to be built with -fPIC
     set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
+
+# The conda package builds grunk's libraries once (libgrunk) and its Python bindings
+# separately (grunk) against them, so a process loading both the bindings and native
+# plugins has exactly one copy of each grunk library, the environment's own - see
+# recipe/recipe.yaml. Nothing else of this file applies to that build.
+if (GRUNK_PYTHON_USE_INSTALLED)
+    if (NOT GRUNK_PYTHON)
+        message(FATAL_ERROR "GRUNK_PYTHON_USE_INSTALLED=ON requires GRUNK_PYTHON=ON (or a scikit-build build)")
+    endif()
+    find_package(grunk ${PROJECT_VERSION} EXACT CONFIG REQUIRED)
+    add_subdirectory(python)
+    return()
 endif()
 
 
@@ -167,10 +183,13 @@ endif()
 
 # Create a package configuration file
 include(CMakePackageConfigHelpers)
+# SameMinorVersion: while grunk is 0.x, a minor version is the boundary of the plugin
+# ABI (see GRUNK_PLUGIN_ABI in grunk/plugin/loader.hpp) - find_package(grunk 0.5) must
+# not accept a grunk 0.6.
 write_basic_package_version_file(
     "${CMAKE_CURRENT_BINARY_DIR}/grunkConfigVersion.cmake"
-    VERSION grunk_VERSION
-    COMPATIBILITY AnyNewerVersion
+    VERSION ${PROJECT_VERSION}
+    COMPATIBILITY SameMinorVersion
 )
 
 install(
