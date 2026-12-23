@@ -4,7 +4,7 @@
 
 [project]
 name = "grunk"
-version = "0.6.0"
+version = "0.6.1"
 description = "A parametric modeling backend for Python, C++ and Lua."
 readme = "README.md"
 license = { text = "MPL-2.0" }

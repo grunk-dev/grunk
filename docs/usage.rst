@@ -724,7 +724,7 @@ If both ``Point`` and ``Curve`` are registered in the dynamic type system using 
    .. code-tab:: yaml
 
          uses:
-           grunk: 0.6.0
+           grunk: 0.6.1
            my_cad: 1.0.0
          parameters:
            # ... omitted
@@ -1364,7 +1364,7 @@ Exporting the recipe will result in the following yaml-representation:
 .. code-block:: yaml 
    
    uses:
-     grunk: 0.6.0
+     grunk: 0.6.1
      PluginA: 0.1.0
    parameters:
      a: PluginA.Scalar(17)
@@ -1523,7 +1523,7 @@ private to a single recipe and, unlike a state-level module, is stored as part o
    .. code-tab:: yaml
 
       uses:
-        grunk: 0.6.0
+        grunk: 0.6.1
       parameters:
         x: 1.0
       modules:
@@ -1602,7 +1602,7 @@ the YAML ``outputs:`` block:
    .. code-tab:: yaml
 
       uses:
-        grunk: 0.6.0
+        grunk: 0.6.1
       parameters:
         x: 1.0
         y: 2.0
