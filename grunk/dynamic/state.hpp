@@ -210,9 +210,13 @@ public:
                 "one (use register_type for that)."
             );
         }
+        // Read the pushed table from the top of the stack (-1): push returns how many
+        // values it pushed, not a stack index, and an absolute index only matches the
+        // pushed value while the stack is otherwise empty - not when this runs inside a
+        // Lua call (e.g. a plugin loaded through a recipe's `uses:` autoload).
         lua_State* L = lua;
-        int table_idx = (*table).push(L);
-        sol::usertype<T> ut(L, table_idx);
+        (*table).push(L);
+        sol::usertype<T> ut(L, -1);
         lua_pop(L, 1);
         // See register_type's identical computation for why owner_module is derived
         // directly here instead of leaving qualify to re-derive it internally.

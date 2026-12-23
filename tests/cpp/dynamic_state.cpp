@@ -1193,6 +1193,36 @@ TEST(state, modify_type_only_registration_native_colon_call)
     EXPECT_NEAR(env.get_feature("z").value().as<double>(), 42., 1e-14);
 }
 
+// modify_type used to read the type table from absolute stack index 1, which is only
+// the pushed table while the Lua stack is empty. Called from inside a Lua call - as
+// happens when a plugin is loaded through a recipe's `uses:` autoload, whose resolver
+// Lua calls with the plugin name - index 1 is that call's first argument instead, and
+// modify_type threw "expected table, received string".
+TEST(state, modify_type_inside_lua_call)
+{
+    grunk::state grunk;
+
+    auto probe = grunk.feature(1);
+    sol::state_view lua(probe.lua_state());
+
+    sol::table plugin_ns = lua.create_table();
+    plugin_ns.new_usertype<ModifyTypeScalar>("ModifyTypeScalar");
+
+    lua["modify_from_lua"] = [&](std::string const& /*name*/) {
+        grunk.modify_type<ModifyTypeScalar>("ModifyTypeScalar", plugin_ns)
+            .add_member_function("doubled", &ModifyTypeScalar::doubled);
+    };
+    sol::protected_function_result result = lua.safe_script("modify_from_lua('a string argument')", sol::script_pass_on_error);
+    ASSERT_TRUE(result.valid()) << result.get<sol::error>().what();
+
+    auto x = grunk.feature(ModifyTypeScalar(21.));
+    auto env = grunk.create_parametric_env();
+    env["x"] = x;
+    env.eval("z = x:doubled()");
+
+    EXPECT_NEAR(env.get_feature("z").value().as<double>(), 42., 1e-14);
+}
+
 // modify_type used to populate the process-wide type registry with whatever
 // table[name] happened to resolve to, even nil - a plugin-authoring mistake (calling
 // modify_type against a table that never had this type registered) would silently
