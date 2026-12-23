@@ -5,6 +5,18 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 
+# v0.6.1
+
+### Bug fixes
+
+ - `grunk::state::modify_type` read the type table from absolute Lua stack index 1 instead of the
+   value it had just pushed, so it failed whenever it ran inside a Lua call. In practice, a native
+   plugin calling `modify_type` while registering could not be loaded through a recipe's `uses:`
+   block with autoload enabled ("stack index 1, expected table, received string"). `modify_type` is
+   a header template, so affected plugins must be rebuilt against grunk 0.6.1 to get the fix
+   ([#326](https://github.com/grunk-dev/grunk/issues/326), [#327](https://github.com/grunk-dev/grunk/pull/327)).
+
+
 # v0.6.0
 
 v0.6 makes grunk ready for packaging: plugins are installed and loaded by name, a plugin built for

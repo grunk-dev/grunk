@@ -10,7 +10,7 @@ authors:
     affiliation: "German Aerospace Center (DLR)"
     orcid: "https://orcid.org/0000-0002-2709-214X"
 title: "grunk: a parametric modeling backend for Python, C++ and Lua"
-version: 0.6.0
+version: 0.6.1
 doi: 10.5281/zenodo.25236097
-date-released: 2026-12-22
+date-released: 2026-12-23
 url: "https://github.com/grunk-dev/grunk"
