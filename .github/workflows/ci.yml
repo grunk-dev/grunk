@@ -16,6 +16,13 @@ on:
       - v*
   workflow_dispatch:
 
+# A new push to a pull request cancels that PR's CI run still queued or running, so
+# superseded runs don't hold github runners. Every other run (main, tags, schedule, 
+# manual) gets its own group via run_id and is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
 
   build-test:
